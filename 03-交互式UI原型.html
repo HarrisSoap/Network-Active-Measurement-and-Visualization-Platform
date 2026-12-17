@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>NetScope · 网络主动测量平台</title>
+<style>
+:root{--bg:#f5f7fb;--paper:#fff;--ink:#152239;--sub:#58677e;--mute:#77859b;--line:#e4e9f1;--tint:#f5f7fb;--head:#f8fafd;--blue:#2863ed;--on:#edf3ff;--green:#069c82;--violet:#8159eb;--orange:#e88228;--shadow:0 2px 5px #20346204;--grid:#dfe6f1;--rad:15px;color-scheme:light}
+:root.dark{--bg:#0c1322;--paper:#141f33;--ink:#edf3ff;--sub:#b6c3d8;--mute:#99acc9;--line:#283851;--tint:#1c2a42;--head:#17253b;--blue:#76a3ff;--on:#223758;--green:#47cead;--violet:#b49aff;--orange:#ffad56;--grid:#33435d;color-scheme:dark}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);margin:0;font:14px/1.55 'Segoe UI','Microsoft YaHei UI','Microsoft YaHei','PingFang SC',sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}button,input,select{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;cursor:pointer;white-space:nowrap;padding:0;transition:background .15s,color .15s,box-shadow .15s}button:hover{color:var(--blue)}button:disabled{opacity:.47;cursor:not-allowed}button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #8db6ff;outline-offset:2px}
+h1,h2,h3,p{margin:0}h1{font-size:26px;line-height:1.4;letter-spacing:-.7px}h2{font-size:17px;line-height:1.4;letter-spacing:-.35px}h3{font-size:15px}svg{display:block}.ico{flex:none;vertical-align:middle}.row,.spread,.actions,.group,.caption{display:flex;align-items:center;gap:10px;min-width:0}.spread{justify-content:space-between}.group{gap:16px}.actions{flex-wrap:wrap}.stack{display:grid;gap:18px;align-content:start;min-width:0}.soft{color:var(--sub)}.muted{color:var(--mute)}.tiny,.caption{font-size:12px}.caption{color:var(--mute);gap:6px}.sm{font-size:13px}.strong{font-weight:600}.accent{color:var(--blue)}.good{color:var(--green)}.warn{color:var(--orange)}.break{overflow-wrap:anywhere;white-space:normal}.push{margin-left:auto}.fill{flex:1;min-width:0}
+.shell{width:min(1384px,92%);margin:auto}
+header{background:var(--paper);box-shadow:0 1px 0 var(--line)}
+.top{display:flex;align-items:center;height:70px;gap:clamp(32px,5vw,86px)}
+.brand{font-size:23px;letter-spacing:-.9px;font-weight:700;gap:10px}.brand:hover{color:var(--ink)}
+nav{display:flex;gap:clamp(14px,2.8vw,48px);height:100%}nav button{color:var(--sub);font-size:14px;font-weight:500;position:relative;gap:8px;padding:0 3px}
+nav button.active{color:var(--blue);font-weight:650}nav button.active:after{position:absolute;content:"";height:3px;border-radius:4px;background:var(--blue);inset:auto 0 0}
+.toptools{display:flex;align-items:center;gap:8px;margin-left:auto}.vline{width:1px;height:19px;background:var(--line);margin:0 5px}
+.demo{color:var(--sub);background:var(--tint);font-size:12px;padding:5px 10px;border-radius:7px;gap:6px}
+.round{color:var(--sub);width:34px;height:34px;border-radius:9px}.round:hover,.ghost:hover{background:var(--tint)}
+main{padding:29px 0 48px}.heading{margin-bottom:23px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.source{color:var(--sub);font-size:13px;gap:7px}
+.btn,.select select,input.field,select.field{height:39px;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:0 14px;box-shadow:var(--shadow);font-size:13px;font-weight:500;transition:.16s}
+.btn:hover:not(:disabled),.select:hover select,.field:hover{border-color:var(--blue);color:var(--blue)}
+.btn.primary{background:#2863ed;border-color:#2863ed;color:white;box-shadow:0 3px 6px #2169fa24;padding:0 17px;font-weight:600}
+.btn.primary:hover:not(:disabled){background:#154fd7;color:white}.btn.danger{color:#e75252;border-color:#ee888875}.btn.small{height:33px;font-size:12px;padding:0 11px}
+.select{display:inline-flex;position:relative;align-items:center}.select svg{position:absolute;pointer-events:none;color:var(--sub);left:13px}.select svg:last-child{left:auto;right:10px}
+.select select{cursor:pointer;padding:0 32px 0 38px;appearance:none;max-width:245px;text-overflow:ellipsis}
+.panel{background:var(--paper);border-radius:var(--rad);border:1px solid var(--line);box-shadow:var(--shadow);min-width:0;overflow:hidden}
+.padded{padding:22px 24px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.stat{display:block;text-align:left;position:relative;padding:18px 21px;min-height:149px;white-space:normal}
+.stat:not(:disabled):hover{box-shadow:0 5px 15px #153a7a0c;border-color:color-mix(in srgb,var(--c),var(--line) 60%);color:var(--ink)}
+.iconbox{display:inline-grid;place-items:center;width:32px;height:32px;background:color-mix(in srgb,var(--c) 10%,var(--paper));color:var(--c);border-radius:9px;flex:none}
+.stat h3{font-size:14px;color:var(--sub);font-weight:500}.stat .number{font-weight:650;letter-spacing:-1.2px;font-size:34px;line-height:1.1;display:flex;align-items:baseline;gap:7px;margin:11px 0 12px;position:relative;z-index:1}
+.unit{font-size:14px;font-weight:500;color:var(--sub);letter-spacing:0}.spark{position:absolute;right:6%;top:40%;width:35%;height:39%;pointer-events:none}
+.stat .caption{font-size:12px}.stat .caption span{display:inline-flex;align-items:center;gap:1px;font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(0,1fr);gap:18px}.ph{min-height:66px;padding:17px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.seg{display:flex;background:var(--tint);border-radius:8px;gap:2px;padding:3px;max-width:100%;overflow:auto}.seg button{font-size:12px;color:var(--sub);padding:5px 13px;border-radius:6px;line-height:1.45}.seg button.active{background:var(--paper);color:var(--blue);font-weight:600;box-shadow:0 1px 4px #26385617}
+.textbtn{font-size:13px;font-weight:500;color:var(--blue);gap:4px}.textbtn:hover{text-decoration:underline}
+.graph{display:flex;flex-direction:column;min-height:346px}.chart{flex:1;display:flex;flex-direction:column;min-height:260px;padding:0 22px 14px}.legend{display:flex;flex-wrap:wrap;align-items:center;gap:17px;font-size:12px;color:var(--sub);min-height:32px;padding:1px 0 6px}.legend span{display:inline-flex;gap:7px;align-items:center}.legend i{width:15px;height:3px;border-radius:5px;background:var(--c)}.legend .dash{height:0;background:transparent;border-top:2px dashed var(--mute)}
+.plot{position:relative;flex:1;min-height:180px}.plot>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:pan-y}.plot text{font:12px 'Segoe UI','Microsoft YaHei',sans-serif;fill:var(--mute)}
+.tip{pointer-events:none;position:absolute;border:1px solid var(--line);padding:10px 13px;box-shadow:0 4px 18px #1834521c;background:var(--paper);border-radius:10px;z-index:4;font-size:12px;max-width:220px}.tip b{font-size:14px}
+.mapart{display:flex;align-items:center;justify-content:center;width:100%;flex:1;min-height:204px;background:radial-gradient(ellipse,#5590ff0a,transparent 75%)}.mapart svg{width:100%;max-height:232px}.hop{cursor:pointer;outline:0}.hop .device{transition:transform .2s}.hop:hover .device,.hop:focus .device{transform:translateY(-5px)}
+.mapfooter{margin:0 22px 17px;padding-top:14px;border-top:1px solid var(--line);min-height:37px;font-size:13px}.dot{display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;flex:none}.dot.live{box-shadow:0 0 0 4px #09ac8614}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:13px}th{background:var(--head);font-weight:500;color:var(--mute);font-size:12px;padding:10px 13px}td{padding:13px;border-top:1px solid var(--line)}th:first-child,td:first-child{padding-left:23px}th:last-child,td:last-child{padding-right:23px}tr[data-click]{cursor:pointer}tr[data-click]:hover,tr.marked{background:var(--on)}.name{display:flex;align-items:center;gap:11px;justify-content:flex-start;font-weight:600}.clip{display:block;max-width:224px;text-overflow:ellipsis;overflow:hidden}.tag,.status{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:3px 8px;color:var(--sub);background:var(--tint);font-size:12px;white-space:nowrap}.tags{display:flex;gap:5px}.status{color:var(--c);background:color-mix(in srgb,var(--c) 9%,transparent);border-radius:20px;padding:3px 10px}.status .dot{width:6px;height:6px}.recent .ph{padding-bottom:16px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 14px;gap:11px;min-height:150px;color:var(--mute);text-align:center;font-size:13px;flex:1}.empty svg{opacity:.7}
+.two,.three{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.box{padding:15px;border:1px solid var(--line);border-radius:11px;min-width:0}.box.active{background:var(--on);border-color:var(--blue)}.box .caption{margin-top:5px}
+fieldset{border:none;margin:0;padding:0;min-width:0}.form label{display:grid;gap:8px;color:var(--sub);font-size:13px}.form .field{width:100%;font-size:14px;min-width:0;color:var(--ink);height:41px}.form .option{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink);font-weight:600;font-size:14px}.option:has(input:disabled){opacity:.45;cursor:not-allowed}input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--blue);cursor:pointer;vertical-align:middle}
+.rule{height:1px;background:var(--line)}.hint{font-size:13px;line-height:1.8;color:var(--sub);background:var(--tint);padding:13px 16px;border-radius:9px}.aside{align-self:start;position:sticky;top:16px}.form h3{margin-bottom:10px}.steps{display:grid;gap:12px}.step{display:flex;align-items:center;justify-content:space-between;gap:12px}.step b{display:grid;place-items:center;border-radius:50%;width:24px;height:24px;background:var(--on);color:var(--blue);font-size:12px}
+.metrics{display:flex;gap:18px;flex-wrap:wrap;padding:14px 22px;margin:0 22px 12px;background:var(--head);border-radius:10px}.metrics>div{flex:1;min-width:108px}.val{font-size:22px;font-weight:650;line-height:1.6}
+pre{margin:0;padding:22px;background:#111e34;color:#dce9ff;max-height:420px;overflow:auto;font:13px/1.85 Consolas,monospace;tab-size:2}.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.tabs button{padding:11px 14px;gap:10px;border-radius:10px;border:1px solid var(--line);background:var(--paper)}.tabs button.active{color:var(--blue);border-color:var(--blue)}.progress{height:4px;background:var(--tint);border-radius:6px;overflow:hidden}.progress div{height:100%;background:var(--blue);transition:width .5s}
+dialog{padding:0;border:none;background:var(--paper);color:var(--ink);border-radius:18px;box-shadow:0 20px 80px #07152f33;width:min(470px,94%)}dialog::backdrop{background:#0d1f414a;backdrop-filter:blur(3px)}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#192944;color:white;padding:11px 20px;border-radius:11px;box-shadow:0 4px 22px #1114;z-index:30;text-align:center;max-width:90%}#toast:empty{display:none}
+@media(min-width:1500px){.graph{min-height:370px}.mapart svg{max-height:254px}.stat{padding:21px 24px}}
+@media(max-width:1190px){.shell{width:94%}.top{gap:27px}nav{gap:20px}.spark{width:30%;height:32%;top:45%;right:5%}.stat{padding:16px}.number .unit{font-size:12px}.stat .number{font-size:30px}.cards,.grid,.stack{gap:14px}.grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.ph{padding-inline:17px}.chart{padding-inline:17px}.seg button{padding-inline:10px}}
+@media(max-width:990px){.shell{width:94%}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.spark{width:36%;height:42%;top:35%}.stat{min-height:133px}.grid{grid-template-columns:1fr}.aside{position:static}.top{height:auto;flex-wrap:wrap;gap:0;padding-top:11px}nav{order:3;width:100%;height:50px;justify-content:space-around}main{padding-top:22px}.heading{margin-bottom:17px}.graph{min-height:320px}.mapart svg{max-height:245px}.three{gap:10px}.padded{padding:18px}.toptools{gap:4px}.ph{min-height:58px}.heading .group{flex-wrap:wrap;gap:10px}}
+@media(max-width:650px){body{font-size:13px}.shell{width:93%}.brand{font-size:20px;gap:6px}.brand svg{width:30px}.demo{padding:4px 7px}.toptools .vline{display:none}nav{gap:4px}nav button{font-size:13px;gap:5px}nav button svg{display:none!important}.heading{align-items:start;gap:13px}h1{font-size:22px}h2{font-size:16px}.btn,.select select{font-size:12px;padding:0 10px;height:36px}.select select{max-width:170px;padding-right:25px}.select svg:first-child{display:none}.btn.primary{padding:0 12px}.actions,.group{gap:8px}.cards,.two,.three{gap:10px}.stat{min-height:119px;padding:12px}.stat h3{font-size:12px}.stat .row{gap:6px}.stat .number{font-size:26px;gap:4px;margin:8px 0}.stat .number .unit,.stat .caption{font-size:11px}.stat .caption{gap:4px}.spark{height:24%;width:26%;top:60%;right:5%}.stat:nth-child(3) .spark{display:none}.stat .caption .when{display:none}.iconbox{width:27px;height:27px}.iconbox svg{width:16px}.ph{padding:13px 14px}.seg button{padding-inline:8px}.mapfooter{margin-inline:15px}.legend{gap:9px}.chart{padding-inline:14px}.mapart{min-height:0}.mapart svg{height:auto;max-height:223px}.graph.map{min-height:0}.two,.three{grid-template-columns:1fr}.form .two{grid-template-columns:repeat(2,minmax(0,1fr))}.form .field{font-size:13px;padding:0 9px}.padded{padding:15px}.source{font-size:12px}.metrics{gap:10px;margin-inline:14px;padding:12px}.metrics>div{min-width:42%}.tabs{gap:5px}.tabs button{padding:8px;gap:5px;font-size:12px}.tabs .status{font-size:0;padding:0;background:none;gap:0}.actions.filters{width:100%}.filters .select:first-child{min-width:0;flex:1}.filters .select:first-child select{width:100%}.source .long,.hideSm{display:none}.heading .vline{margin:0}.graph .ph h2{font-size:15px}.recent th,.recent td{padding-inline:9px}.recent td:first-child,.recent th:first-child{padding-left:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.modeSwitch{background:var(--tint);font-size:12px;color:var(--sub);border:1px solid var(--line);padding:4px 7px;border-radius:6px;max-width:100%}
+.stat:disabled{opacity:.82}.recent .scroll{scrollbar-width:thin}.recent td .tiny{display:none}.metrics{overflow-wrap:anywhere}
+@media(max-width:650px){.stat .spark{top:44%;width:29%;height:26%}.stat .caption{flex-wrap:wrap}.stat .caption .when{display:none}.form section:first-child .two{grid-template-columns:1fr}.recent .scroll{max-width:100%}.homeTable th:nth-child(2),.homeTable td:nth-child(2),.homeTable th:nth-child(3),.homeTable td:nth-child(3),.homeTable th:nth-child(4),.homeTable td:nth-child(4){display:none}.recent td .tiny{display:block;text-align:left;font-weight:400}.homeTable .clip{max-width:130px}.homeTable .iconbox{display:none}.homeTable td{padding-inline:5px}.homeTable td:last-child{padding-right:12px}.toptools{gap:1px}.tag .clip{max-width:160px}.mapfooter{flex-wrap:wrap}}
+@media(max-width:380px){.stat .spark{display:none}.stat{padding:10px}.filters .select select{padding-left:6px}.filters .btn.primary{padding-inline:8px}.filters .btn.primary svg{display:none}.homeTable .clip{max-width:104px}.chart{padding-inline:10px}}
+</style>
+</head><body>
+<header><div class="shell top" id="top"></div></header>
+<main class="shell" id="main"></main><dialog id="modal"></dialog><div role="status" id="toast"></div>
+<script>
+'use strict';
+
+/* ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+———
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+ */
+const icons={"Activity":"<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/>","LayoutDashboard":"<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>","History":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>","GitCompareArrows":"<circle cx=\"5\" cy=\"6\" r=\"3\"/><path d=\"M12 6h5a2 2 0 0 1 2 2v7\"/><path d=\"m15 9-3-3 3-3\"/><circle cx=\"19\" cy=\"18\" r=\"3\"/><path d=\"M12 18H7a2 2 0 0 1-2-2V9\"/><path d=\"m9 15 3 3-3 3\"/>","Server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\"/><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\"/><line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\"/><line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\"/>","Monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>","Plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","Clock3":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6h4\"/>","ArrowUpRight":"<path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/>","ArrowRight":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","ArrowLeft":"<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>","ArrowDown":"<path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/>","ArrowUp":"<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>","ArrowRightLeft":"<path d=\"m16 3 4 4-4 4\"/><path d=\"M20 7H4\"/><path d=\"m8 21-4-4 4-4\"/><path d=\"M4 17h16\"/>","ChevronRight":"<path d=\"m9 18 6-6-6-6\"/>","ChevronDown":"<path d=\"m6 9 6 6 6-6\"/>","CircleHelp":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>","FlaskConical":"<path d=\"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2\"/><path d=\"M6.453 15h11.094\"/><path d=\"M8.5 2h7\"/>","Wifi":"<path d=\"M12 20h.01\"/><path d=\"M2 8.82a15 15 0 0 1 20 0\"/><path d=\"M5 12.859a10 10 0 0 1 14 0\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>","Cable":"<path d=\"M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z\"/><path d=\"M17 21v-2\"/><path d=\"M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10\"/><path d=\"M21 21v-2\"/><path d=\"M3 5V3\"/><path d=\"M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z\"/><path d=\"M7 5V3\"/>","Route":"<circle cx=\"6\" cy=\"19\" r=\"3\"/><path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\"/><circle cx=\"18\" cy=\"5\" r=\"3\"/>","Timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>","Gauge":"<path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>","Radio":"<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"/><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"/><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"/><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","Network":"<rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\"/><path d=\"M12 12V8\"/>","CircleCheck":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","Check":"<path d=\"M20 6 9 17l-5-5\"/>","CircleX":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/>","CircleMinus":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 12h8\"/>","TriangleAlert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>","X":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","Play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>","Square":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>","RotateCcw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","Download":"<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>","Search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","Pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>","SlidersHorizontal":"<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>","CalendarDays":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"M8 14h.01\"/><path d=\"M12 14h.01\"/><path d=\"M16 14h.01\"/><path d=\"M8 18h.01\"/><path d=\"M12 18h.01\"/><path d=\"M16 18h.01\"/>","Info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>","ChartNoAxesCombined":"<path d=\"M12 16v5\"/><path d=\"M16 14v7\"/><path d=\"M20 10v11\"/><path d=\"m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15\"/><path d=\"M4 18v3\"/><path d=\"M8 14v7\"/>","Terminal":"<path d=\"M12 19h8\"/><path d=\"m4 17 6-6-6-6\"/>","Table2":"<path d=\"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18\"/>","FileText":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>","Trash2":"<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","RefreshCw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","Globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>","Router":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\"/><path d=\"M6.01 18H6\"/><path d=\"M10.01 18H10\"/><path d=\"M15 10v4\"/><path d=\"M17.84 7.17a4 4 0 0 0-5.66 0\"/><path d=\"M20.66 4.34a8 8 0 0 0-11.31 0\"/>","Database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/>","Sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","Moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","CircleDot":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>","LoaderCircle":"<path d=\"M21 12a9 9 0 1 1-6.219-8.56\"/>","Target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","MousePointerClick":"<path d=\"M14 4.1 12 6\"/><path d=\"m5.1 8-2.9-.8\"/><path d=\"m6 12-1.9 2\"/><path d=\"M7.2 2.2 8 5.1\"/><path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\"/>","Settings2":"<path d=\"M14 17H5\"/><path d=\"M19 7h-9\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><circle cx=\"7\" cy=\"7\" r=\"3\"/>","CircleStop":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><rect x=\"9\" y=\"9\" width=\"6\" height=\"6\" rx=\"1\"/>","Unplug":"<path d=\"m19 5 3-3\"/><path d=\"m2 22 3-3\"/><path d=\"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z\"/><path d=\"M7.5 13.5 10 11\"/><path d=\"M10.5 16.5 13 14\"/><path d=\"m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z\"/>","Layers":"<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>","Waypoints":"<path d=\"m10.586 5.414-5.172 5.172\"/><path d=\"m18.586 13.414-5.172 5.172\"/><path d=\"M6 12h12\"/><circle cx=\"12\" cy=\"20\" r=\"2\"/><circle cx=\"12\" cy=\"4\" r=\"2\"/><circle cx=\"20\" cy=\"12\" r=\"2\"/><circle cx=\"4\" cy=\"12\" r=\"2\"/>","Zap":"<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>","Signal":"<path d=\"M2 20h.01\"/><path d=\"M7 20v-4\"/><path d=\"M12 20v-8\"/><path d=\"M17 20V8\"/><path d=\"M22 4v16\"/>","ArrowDownUp":"<path d=\"m3 16 4 4 4-4\"/><path d=\"M7 20V4\"/><path d=\"m21 8-4-4-4 4\"/><path d=\"M17 4v16\"/>","HardDrive":"<path d=\"M10 16h.01\"/><path d=\"M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/><path d=\"M21.946 12.013H2.054\"/><path d=\"M6 16h.01\"/>","ListFilter":"<path d=\"M2 5h20\"/><path d=\"M6 12h12\"/><path d=\"M9 19h6\"/>","Copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>","Link2":"<path d=\"M9 17H7A5 5 0 0 1 7 7h2\"/><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"/><line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\"/>","EthernetPort":"<path d=\"m15 20 3-3h2a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2l3 3z\"/><path d=\"M6 8v1\"/><path d=\"M10 8v1\"/><path d=\"M14 8v1\"/><path d=\"M18 8v1\"/>","ChartLine":"<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"m19 9-5 5-4-4-3 3\"/>","CheckCheck":"<path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/>","PackageX":"<path d=\"M12 22V12\"/><path d=\"m16.5 14.5 5 5\"/><path d=\"m16.5 19.5 5-5\"/><path d=\"M21 10.5V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l.13-.074\"/><path d=\"M3.29 7 12 12l8.71-5\"/><path d=\"m7.5 4.27 8.997 5.148\"/>","PackageOpen":"<path d=\"M12 22v-9\"/><path d=\"M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z\"/><path d=\"M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13\"/><path d=\"M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z\"/>","ExternalLink":"<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","BarChart3":"<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>","Clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>"};
+
+
+const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+const I=(name,size=17)=>`<svg class="ico" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${icons[name]||''}</svg>`;
+const btn=(txt,fn,ico='',cls='btn',extra='')=>`<button type="button" class="${cls}" onclick="${fn}" ${extra}>${ico?I(ico):''}${txt}</button>`, round=(name,fn,title)=>btn('',fn,name,'round',`aria-label="${title}" title="${title}"`);
+const link=(txt,fn,end='ChevronRight')=>btn(txt+I(end,15),fn,'','textbtn');
+const options=(arr,v)=>arr.map(([val,name])=>`<option value="${esc(val)}" ${val==v?'selected':''}>${esc(name)}</option>`).join('');
+const sel=(name,ico,arr,v,change,id='')=>`<label class="select">${I(ico,16)}<select id="${id}" aria-label="${name}" onchange="${change}">${options(arr,v)}</select>${I('ChevronDown',14)}</label>`;
+const seg=(arr,v,handler)=>`<div class="seg">${arr.map(([key,name])=>btn(name,`${handler}('${key}')`,'',v==key?'active':'',`aria-pressed="${v==key}"`)).join('')}</div>`;
+const boxIcon=(name,c='var(--blue)')=>`<span class="iconbox" style="--c:${c}">${I(name,18)}</span>`,empty=(s='此时段暂无测量结果')=>`<div class="empty">${I('ChartNoAxesCombined',30)}${s}</div>`;
+const pad=n=>String(n).padStart(2,'0'),day=t=>{let d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`},time=t=>{let d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`},stamp=t=>day(t).slice(5)+' '+time(t);
+const fmt=(v,n=1)=>v==null?'—':Number(v).toFixed(n), avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const blue='var(--blue)',green='var(--green)',purple='var(--violet)',orange='var(--orange)',gray='var(--mute)';
+const types=['ping','trace','iperf'],names={ping:'Ping',trace:'Traceroute',iperf:'iPerf3'},cols=['平均时延','丢包率','接收吞吐量','路由跳数'],units=['ms','%','Mbit/s','跳'],colors=[blue,orange,green,purple],toolFor=['ping','ping','iperf','trace'];
+const defaults={count:20,wait:1,max:20,twait:1,proto:'TCP',dir:'正向',duration:10,rate:5,net:'Wi-Fi'};
+const hosts=[{name:'实验室服务器',ip:'10.20.0.18',port:5201,enabled:true},{name:'校园网网关',ip:'10.10.0.1',port:0,enabled:true},{name:'数据中心节点',ip:'10.40.8.22',port:5202,enabled:true}];
+let flow='TCP 正向',records=[],uid=1000,now=Date.now(),target=0,range=24,metric=0,route='',tab='',view='graph',picked=[],compareMetric=0,hop=0,draft=null,filter={q:'',t:'all',day:'',s:'all',page:1},charts=[],timer,notice;
+const find=id=>records.find(r=>r.id==id),config=id=>hosts[+id],hostList=()=>hosts.map((h,i)=>[i,h.name+(h.enabled?'':'（停用）')]);
+const stateNames={ok:'已完成',part:'部分完成',fail:'失败',run:'测量中',stop:'已取消',queue:'排队中'};
+const badge=s=>`<span class="status" style="--c:${({ok:green,part:orange,fail:'#e35252',run:blue,stop:gray,queue:purple})[s]}"><i class="dot"></i>${stateNames[s]}</span>`;
+const success=(r,k)=>r?.tasks[k]==='ok',active=r=>['run','queue'].includes(r?.state);
+function samples(n,mid,noise,seed,miss=0){
+ let a=Array.from({length:n},(_,i)=>i<miss?null:Math.sin(i*2.46+seed)*noise+Math.cos(i*1.15-seed*.52)*noise*.46);
+ let center=avg(a.filter(x=>x!=null));return a.map(u=>u===null?null:+Math.max(.1,u-center+mid).toFixed(2))
+}
+function make(t,label,ts,opt={},tools=types,lat=12.8,speed=846.2,hops=5,miss=0){
+ const id=++uid,o={...defaults,...opt},host={...hosts[t]},tasks=Object.fromEntries(tools.map(k=>[k,'ok']));
+ let r={id,t,label,ts,o,host,tasks,state:'ok',source:o.net==='Wi-Fi'?'192.168.1.108':'192.168.2.16',ping:[],trace:[],iperf:[]};
+ if(tasks.ping)r.ping=samples(o.count,lat,lat*.14,id,miss);
+ if(tasks.trace){
+   let ips=[o.net==='Wi-Fi'?'192.168.1.1':'192.168.2.1','10.0.8.1','10.0.32.6','10.16.0.1','10.18.5.2','10.18.8.9'];
+   r.trace=Array.from({length:Math.min(hops,o.max)},(_,i)=>{let end=i===hops-1,absent=i===2&&hops===6;
+   return {ip:end?host.ip:absent?'*':ips[i],times:absent?[null,null,null]:samples(3,lat*(i+1)/hops,.35,id+i),end}})
+ }
+ if(tasks.iperf){r.iperf=samples(o.duration,o.proto==='UDP'?o.rate*.978:speed,o.proto==='UDP'?o.rate*.016:speed*.064,id);
+ if(o.proto==='UDP'){r.jitter=1.28;r.lost=2;r.total=Math.max(100,Math.floor(o.rate*1e6*o.duration/9600))}}
+ return r
+}
+function seed(){
+ const trend=[12.4,13.7,11.5,10.6,12.1,14.9,13.5,12.8,15.5,17.3,13.6,12.3,11.9,10.4,11.5,10.6,12.5,11.3,14.6,18.1,17.2,21.7,16.3,13.7,14.1,11.8,10.6,11.4,10.4,13,12.6,14.6,12.9,16.4,18.8,16.1,13.9,14.6,11.9,10.2,11,10.8,12.6,13.8,12.9,15.1,14.2,12.8];
+ for(let j=0;j<96;j++){
+ let i=j-48,ts=now-((47-i)*30+3)*60000,net=j%4===2?'有线':'Wi-Fi',count=i===47?1+(i%3):j%3+1;
+ let label= i===47?'Wi-Fi 综合测量':i===46?'有线网络基准测试':i===45?'核心路由追踪':i===44?'Wi-Fi 连通性测试':i===43?'下行吞吐量测试':i===42?'UDP 传输质量测试':`${net} · 第 ${count} 轮测量`;
+ let tools=i===45?['trace']:i===44?['ping']:i===43?['iperf']:types;
+ let r=make(0,label,ts,{net,proto:i===42?'UDP':'TCP',dir:i===43?'反向':'正向'},tools,trend[(i+48)%48],i===47?846.2:i===46?792.4:690+Math.sin(i*1.9)*84+Math.cos(i*.56)*60,i===47?5:i===46?6:j%7===2?6:j%6===0?4:5,[13,19,21,29,32,35,46].includes(i)?1:0);
+ if(i===41){r.tasks.iperf='fail';r.iperf=[];r.state='part';r.label='实验室服务联调'}
+ records.unshift(r)
+ }
+ for(let i=0;i<24;i++){
+ records.push(make(1,'网关连通性测试',now-(i*60+22)*60000,{},['ping','trace'],2+Math.sin(i),0,2,0));
+ records.push(make(2,'数据中心综合测量',now-(i*60+16)*60000,{},types,18+Math.sin(i)*4,585+Math.sin(i)*105,6,i%9===0?1:0))
+ }
+ records.sort((a,b)=>b.ts-a.ts)
+}
+const key='netscope.ui-demo.03.v1';
+function save(){try{localStorage.setItem(key,JSON.stringify({hosts,records,uid,theme:document.documentElement.className,flow,target,range,picked}))}catch{toast('本地存储不可用，当前操作仅在本次打开期间有效')}}
+function init(){
+ let store;try{store=JSON.parse(localStorage.getItem(key))}catch{}
+ if(store?.records?.length){records=store.records;uid=store.uid;hosts.splice(0,hosts.length,...store.hosts);target=store.target;range=store.range;picked=store.picked;flow=store.flow||flow;document.documentElement.className=store.theme}
+ else{seed();picked=[];save()}
+}
+function value(r,m){
+ if(!r||!success(r,toolFor[m]))return null;
+ const ok=r.ping.filter(x=>x!=null);
+ return [avg(ok),r.ping.length?(1-ok.length/r.ping.length)*100:null,avg(r.iperf),r.trace.at(-1)?.end?r.trace.length:null][m]
+}
+function toast(msg){clearTimeout(notice);$('toast').textContent=msg;notice=setTimeout(()=>$('toast').textContent='',3100)}
+function closeModal(){$('modal').close()}
+function modal(title,content){$('modal').innerHTML=`<div class="stack padded"><div class="spread"><h2>${title}</h2>${round('X','closeModal()','关闭')}</div>${content}</div>`;$('modal').showModal()}
+function help(){modal('关于 NetScope',`<div class="hint">网络主动测量与可视化平台 · 交互原型<br>所有数据均为模拟值，不会向任何主机发包。</div><p>选择「新建实验」体验三种工具的串行测量。选择 UDP 可设置发送速率，也可模拟服务端连接失败。</p><p>在「实验记录」中勾选两次实验即可对比。点击概览图中的节点可查看每跳响应。</p><p class="soft sm">实验和目标配置保存在当前浏览器本地。重置会清除你在此原型中添加的记录，并生成最近的样例。</p>${btn('重置演示数据','resetAsk()','RotateCcw')}`)}
+function resetAsk(){modal('重置演示数据？',`<p>将清除当前原型的实验和配置，恢复初始样例。</p><div class="actions push">${btn('取消','closeModal()')}${btn('确认重置','resetAll()','','btn danger')}</div>`)}
+function resetAll(){closeModal();try{localStorage.removeItem(key)}catch{}location.replace(location.href.split('#')[0]+'#home');location.reload()}
+function theme(){document.documentElement.classList.toggle('dark');save();topbar()}
+function topbar(){
+ const logo=`<svg width="36" height="36" viewBox="0 0 36 36"><rect x="0" width="36" height="36" rx="10" fill="#2863ed"/><path d="M5 20h6l4-11 6 18 4-11 2 4h4" fill="none" stroke="#fff" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+ $('top').innerHTML=btn(logo+'NetScope',"go('home')",'','brand')+`<nav>${[['home','LayoutDashboard','测量概览'],['history','History','实验记录'],['compare','GitCompareArrows','实验对比'],['targets','Server','目标管理']].map(([k,ico,n])=>btn(n,`go('${k}')`,ico,(route===k||k==='history'&&route==='detail')?'active':'')).join('')}</nav><div class="toptools">${btn('模拟数据','help()','FlaskConical','demo')}<div class="vline"></div>${round(document.documentElement.classList.contains('dark')?'Sun':'Moon','theme()','切换明暗主题')}${round('CircleHelp','help()','使用说明')}</div>`
+}
+
+
+function curve(points){
+ return points.map(([x,y],i)=>{if(!i)return `M${x},${y}`;let [a,b]=points[i-1],dx=(x-a)*.38;return `C${a+dx},${b} ${x-dx},${y} ${x},${y}`}).join(' ')
+}
+function spark(a,m){
+ if(a.length<2)return '';let hi=Math.max(...a),lo=Math.min(...a),pts=a.map((v,i)=>[2+116*i/(a.length-1),hi===lo?27:43-36*(v-lo)/(hi-lo)]);
+ let path=curve(pts),c=colors[m];
+ return `<svg class="spark" viewBox="0 0 120 56" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="s${m}" x2="0" y2="1"><stop stop-color="${c}" stop-opacity=".2"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${path} L118 56 H2Z" fill="url(#s${m})"/><path d="${path}" fill="none" stroke="${c}" stroke-linecap="round" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`
+}
+function chart(series,labels,unit,ref=null,note='',ids=[]){
+ if(!series.some(s=>s.a.some(x=>x!=null)))return empty('没有可绘制的有效采样');
+ let k=charts.push({series,labels,unit,ref,ids})-1;
+ return `<div class="chart"><div class="legend">${series.map(s=>`<span><i style="--c:${s.c}"></i>${esc(s.name)}</span>`).join('')}${ref?`<span><i class="dash"></i>${ref[0]} ${fmt(ref[1])} ${unit}</span>`:''}<span class="push muted">${note}</span></div><div class="plot" id="plot${k}"></div></div>`
+}
+function draw({series,labels,unit,ref,ids},k){
+ const el=$('plot'+k);if(!el)return;
+ const W=el.clientWidth,H=el.clientHeight,L=W<430?34:43,T=12,B=H-29,R=W-(labels[0]?.length>8?37:18);
+ let vals=series.flatMap(s=>s.a).filter(v=>v!=null);if(ref)vals.push(ref[1]);
+ let lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(hi-lo,hi*.26,1),raw=span/3.6,p=10**Math.floor(Math.log10(raw)),step=([1,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*p>=raw)||10)*p;
+ let start=Math.max(0,Math.floor((lo-span*.16)/step)*step),n=Math.max(4,Math.ceil((hi-start+span*.07)/step)),end=start+n*step;
+ const count=Math.max(...series.map(s=>s.a.length)),ts=ids.map(id=>find(id).ts),duration=ts.at(-1)-ts[0],X=i=>count===1?(L+R)/2:L+(R-L)*(duration>0?(ts[i]-ts[0])/duration:i/(count-1)),Y=v=>B-(B-T)*(v-start)/(end-start);
+ let svg=`<svg role="img" aria-label="${series.map(s=>esc(s.name)).join('、')}，单位 ${unit}" viewBox="0 0 ${W} ${H}">`;
+ for(let i=0;i<=n;i++){let v=start+step*i,y=Y(v);svg+=`<path d="M${L} ${y}H${R}" stroke="var(--grid)" stroke-dasharray="${i?'4 4':'0'}"/><text x="${L-11}" y="${y+4}" text-anchor="end">${+v.toFixed(2)}</text>`}
+ const ticks=Math.min(count,Math.max(2,Math.floor(W/(labels[0]?.length>8?130:87))+1));let lastPrinted=-999;
+ for(let i=0;i<ticks;i++){let t=ticks===1?0:Math.round(i*(count-1)/(ticks-1));if(i<ticks-1&&i>0&&(X(t)-lastPrinted<66||R-X(t)<66))continue;lastPrinted=X(t);svg+=`<text x="${X(t)}" y="${H-5}" text-anchor="middle">${esc(labels[t])}</text>`}
+ if(ref)svg+=`<path d="M${L} ${Y(ref[1])}H${R}" stroke="var(--mute)" stroke-opacity=".7" stroke-dasharray="6 5" stroke-width="1.3"/>`;
+ series.forEach((s,j)=>{
+ let pts=[],c=s.c,g=`grad${k}_${j}`;
+ svg+=`<defs><linearGradient id="${g}" x2="0" y2="1"><stop stop-color="${c}" stop-opacity="${series.length===1?.22:.1}"/><stop offset="1" stop-color="${c}" stop-opacity=".01"/></linearGradient></defs>`;
+ function segment(){
+ if(!pts.length)return;let d=curve(pts),[x,y]=pts.at(-1);
+ svg+=`<path d="${d} V${B} H${pts[0][0]}Z" fill="url(#${g})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`;
+ if(count<=24||pts.length===1)pts.forEach(([a,b])=>svg+=`<circle cx="${a}" cy="${b}" r="3" fill="${c}" stroke="var(--paper)" stroke-width="1.3"/>`);
+ svg+=`<circle cx="${x}" cy="${y}" r="7.5" fill="${c}" opacity=".13"/><circle cx="${x}" cy="${y}" r="4.1" stroke="var(--paper)" stroke-width="1.8" fill="${c}"/>`;pts=[]
+ }
+ s.a.forEach((v,i)=>{if(v==null){segment();svg+=`<path d="M${X(i)-3} ${B-7} l6 6 m0 -6 l-6 6" stroke="var(--orange)" stroke-width="2"/>`}else pts.push([X(i),Y(v)])});segment()
+ });
+ el.innerHTML=svg+`<g class="guide"></g></svg><div hidden class="tip"></div>`;
+ const tip=el.lastElementChild,guide=el.querySelector('.guide'),index=e=>{let x=e.clientX-el.getBoundingClientRect().left;return labels.reduce((best,_,i)=>Math.abs(x-X(i))<=Math.abs(x-X(best))?i:best,0)};
+ el.onpointermove=e=>{
+ const i=index(e),x=X(i);
+ tip.hidden=false;tip.innerHTML=`<div class="muted">${esc(labels[i])}</div>`+series.map(s=>`<div style="color:${s.c}">${esc(s.name)}　<b>${i>=s.a.length?'—':s.a[i]==null?'超时':fmt(s.a[i],2)+' '+unit}</b></div>`).join('');
+ guide.innerHTML=`<path d="M${x} ${T}V${B}" stroke="var(--mute)" stroke-dasharray="4 4"/>`+series.map(s=>s.a[i]==null?'':`<circle cx="${x}" cy="${Y(s.a[i])}" r="5" fill="${s.c}" stroke="var(--paper)" stroke-width="2"/>`).join('');
+ tip.style.left=Math.max(0,x+tip.offsetWidth+18>W?x-tip.offsetWidth-12:x+12)+'px';tip.style.top='10px'
+ };
+ el.onpointerleave=()=>{guide.innerHTML='';tip.hidden=true};if(ids.length){el.style.cursor='pointer';el.onclick=e=>go('detail/'+ids[index(e)]+'/'+toolFor[metric])}
+}
+function metricCard(rs,m){
+ let arr=rs.filter(r=>value(r,m)!=null),r=arr[0],v=value(r,m),prev=value(arr[1],m),d=prev==null?null:+(v-prev).toFixed(1),c=colors[m],better=m===2?d>0:d<0;
+ return `<button type="button" class="panel stat" style="--c:${c}" ${r?`title="${stamp(r.ts)} · ${esc(r.label)}" onclick="go('detail/${r.id}/${toolFor[m]}')"`:'disabled'}><span class="row">${boxIcon(['Activity','PackageX','Gauge','Route'][m],c)}<h3>${cols[m]}${m===0?' (RTT)':m===2?'<small class="muted"> · '+flow+'</small>':''}</h3></span><span class="number">${fmt(v,m===3?0:1)} <span class="unit">${units[m]}</span></span>${spark(arr.slice(0,20).reverse().map(a=>value(a,m)),m)}<span class="caption">${!r?'未测量':`${prev==null?'单次测量':`较上次 <span style="color:${!d||m===3?gray:better?green:orange}">${d?I(d>0?'ArrowUp':'ArrowDown',13)+Math.abs(d)+(m===1?' 个百分点':' '+units[m]):'持平'}</span>`}<span class="push when">${time(r.ts)}</span>`}</span></button>`
+}
+function chartType(m){metric=+m;render()}
+function trendPanel(rs){
+ const m=metric,arr=rs.filter(r=>success(r,toolFor[m])).reverse(),a=arr.map(r=>value(r,m)),mean=avg(a.filter(v=>v!=null));
+ return `<section class="panel graph"><div class="ph"><h2>性能趋势</h2>${seg([[0,'时延'],[1,'丢包率'],[2,'吞吐量']],m,'chartType')}</div>${m===2?`<div style="padding:0 20px 8px"><select class="modeSwitch" aria-label="协议与方向" onchange="flow=this.value;save();render()">${options(['TCP 正向','TCP 反向','UDP 正向','UDP 反向'].map(n=>[n,n]),flow)}</select></div>`:''}${arr.length?chart([{name:['平均时延','探测丢包率','接收端吞吐量'][m],a,c:colors[m]}],arr.map(r=>range>24?stamp(r.ts):time(r.ts)),units[m],mean==null?null:['均值',mean],`单位 · ${units[m]}`,arr.map(r=>r.id)):empty()}</section>`
+}
+
+
+function prism(y,t,w,top,left,right){
+ let h=w*.52;
+ return `<g transform="translate(0 ${y})"><path d="M${-w} 0L0 ${h}V${h+t}L${-w} ${t}Z" fill="${left}"/><path d="M${w} 0L0 ${h}V${h+t}L${w} ${t}Z" fill="${right}"/><path d="M${-w} 0L0 ${-h}L${w} 0L0 ${h}Z" fill="${top}" stroke="${top}" stroke-width=".8" stroke-linejoin="round"/></g>`
+}
+function device(start,end,blank){
+ const base=prism(-4,6,31,'#dbeaff','#a9cbff','#91b6fa');
+ if(start)return base+`<g transform="translate(0,-14)"><path d="M-12 7L0 0 14 7 1 14Z" fill="#4978cb"/><path d="M-4 -4V8L3 12V-3" fill="#92baff"/><path d="M-26 -42L-20 -46L29 -21V11L23 15Z" fill="#78a9fa"/><path d="M-26 -42L23 -17V15L-26 -10Z" fill="#254f9c" stroke="#254f9c" stroke-width="3" stroke-linejoin="round"/><path d="M-24 -39L21 -16V11L-24 -12Z" fill="url(#screen)"/><path d="M-18 -23l9 4 5-7 6 18 5-6 9 4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+ if(end)return base+[-13,-28,-43].map((y,i)=>prism(y,13,25,i===2?'url(#lid)':'#93b7ff','#4777f5','#304bc3')+`<path d="M-20 ${y+6}l10 5" stroke="#bee4ff" stroke-width="2.5" stroke-linecap="round"/><circle cx="6" cy="${y+16}" r="1.7" fill="#58ffe2"/><circle cx="11" cy="${y+13.5}" r="1.7" fill="#fff"/>`).join('');
+ if(blank)return `<ellipse rx="23" ry="14" fill="var(--paper)" stroke="#a9b7cc" stroke-dasharray="4 3" stroke-width="2"/><text y="6" text-anchor="middle" fill="var(--mute)" font-size="17">✱</text>`;
+ return prism(-6,9,23,'#4481ff','#3c86fe','#2650ce')+prism(-14,6,23,'url(#router)','#85bfff','#598dee')+`<path d="M-11 -14h22m-5-3 5 3-5 3M0 -21v14l-4-3m4 3 4-3" fill="none" stroke="#3071e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M-18 1l8 4" stroke="#baf9ff" stroke-width="2.7" stroke-linecap="round"/><circle cx="6" cy="7" r="1.5" fill="#76ffe7"/>`
+}
+function pathMap(r,detail=false){
+ if(!r?.trace?.length)return empty('暂无路由路径');
+ const list=[{ip:r.source},...r.trace],n=list.length-1;
+ let ys=([[],[152,89],[153,96,153],[151,94,151,94],[154,102,154,102,50],[153,108,153,108,63,108],[151,113,151,113,75,113,75]])[n],pts=list.map((p,i)=>[53+394*i/n,ys[i]+(ys[i]<58?17:0)]);
+ const segment=pts.slice(1).map(([x,y],i)=>{let [a,b]=pts[i],d=`M${a} ${b}L${x} ${y}`,gap=list[i].ip==='*'||list[i+1].ip==='*';
+ return `<path d="${d}" fill="none" stroke="#80abff" stroke-opacity=".25" stroke-width="8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${gap?'#9fadc1':'#548bfb'}" stroke-width="2.8" ${gap?'stroke-dasharray="5 5"':''}/>${gap?'':`<circle cx="${(a+x)/2}" cy="${(b+y)/2}" r="3.6" fill="#fff" stroke="#4982f2" stroke-width="2"/>`}`}).join('');
+ return `<div class="mapart"><svg viewBox="0 0 500 216" style="${detail?'max-height:295px':''}" aria-label="逐跳路径，点击节点查看明细">
+ <defs><linearGradient id="lid" x2="1" y2="1"><stop stop-color="#accdff"/><stop offset="1" stop-color="#537fff"/></linearGradient><linearGradient id="screen" x2="1" y2="1"><stop stop-color="#81c1ff"/><stop offset="1" stop-color="#3264ef"/></linearGradient><linearGradient id="router" x2=".8" y2="1"><stop stop-color="#ecf7ff"/><stop offset="1" stop-color="#9dccff"/></linearGradient>
+ <pattern id="mesh" patternUnits="userSpaceOnUse" width="54" height="30"><path d="M0 0L54 30M54 0L0 30" stroke="#86a9e7" opacity=".32" stroke-width=".8"/><circle cx="27" cy="15" r="1.4" fill="#9cbdfa"/></pattern>
+ <radialGradient id="fade"><stop offset=".3" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient><mask id="mask"><ellipse cx="250" cy="110" rx="302" ry="131" fill="url(#fade)"/></mask>
+ </defs><rect width="500" height="216" fill="url(#mesh)" mask="url(#mask)"/>
+ <g opacity=".45" fill="none" stroke="#79a6f8" stroke-width="1.6" stroke-dasharray="4 4"><path d="M24 106l97-55 115 65 120-68"/><path d="M263 179l73-41 62 34 76-42"/></g>${[[121,51],[336,138],[398,172],[75,78],[236,116]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="#98bdff"/>`).join('')}
+ ${segment}${pts.map(([x,y],i)=>{const p=list[i],sel=hop===i&&detail;
+ return `<g class="hop" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${!i?'测量源':`第 ${i} 跳`} ${p.ip}" onclick="showHop(${r.id},${i},${detail})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.dispatchEvent(new Event('click'))}"><title>${p.ip} · ${!i?'测量源':p.ip==='*'?'未响应':fmt(avg(p.times))+' ms'}</title>
+ <ellipse cy="8" rx="34" ry="17" fill="#2861db" opacity=".10"/>${sel?'<ellipse rx="35" ry="21" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="4 3"/>':''}
+ <g class="device">${device(i===0,p.end,p.ip==='*')}</g>
+ <text y="${i===0||p.end?42:34}" text-anchor="middle" font-size="13" font-weight="600" fill="${sel?'var(--blue)':'var(--sub)'}">${!i?'本机':p.end?'目标':`第 ${i} 跳`}</text></g>`}).join('')}
+ </svg></div>`
+}
+function hopInfo(r,i){
+ if(!i)return `<div class="hint">测量源　${r.source}　·　${r.o.net}　·　本机节点 A</div>`;
+ const p=r.trace[i-1];
+ return `<div class="hint"><b>第 ${i} 跳　${p.ip==='*'?'未响应':p.ip}</b>　${p.end?'已到达目标':''}<br>三次探测　${p.times.map(x=>x==null?'*':fmt(x,2)+' ms').join('　/　')}<br>平均往返时延　${p.ip==='*'?'无有效响应':fmt(avg(p.times),2)+' ms'}</div>`
+}
+function showHop(id,i,detail){
+ const r=find(id);if(detail){hop=i;render();return}
+ modal(!i?'测量源信息':'路由节点详情',hopInfo(r,i)+`<p class="soft sm">每跳时延从测量源开始计算。星号表示本次未收到该跳响应。</p>${btn('查看完整路径',`closeModal();go('detail/${id}/trace/${i}')`,'Route','btn primary')}`)
+}
+function mapPanel(r){
+ return `<section class="panel graph map"><div class="ph"><h2>路由路径</h2>${r?link('查看详情',`go('detail/${r.id}/trace')`,'ArrowUpRight'):''}</div>${pathMap(r)}${r?`<div class="spread mapfooter"><span class="row ${r.trace.at(-1).end?'good':'warn'}"><i class="dot live"></i>${r.trace.at(-1).end?'已到达目标':'未到达目标'}</span><span class="soft">${r.trace.length} 跳　·　${r.host.ip}</span></div>`:''}</section>`
+}
+
+
+const newBtn=()=>btn('新建实验',`go('new/${target}')`,'Plus','btn primary');
+function listTable(rs,check=false){
+ return `<div class="scroll"><table class="${check?'':'homeTable'}"><thead><tr>${check?'<th>对比</th>':''}<th>实验名称</th><th>测量目标</th><th>测量工具</th><th>开始时间</th><th>状态</th><th>操作</th></tr></thead><tbody>${rs.map(r=>`<tr data-click="${r.id}" onclick="if(!event.target.closest('button,input,label'))go('detail/${r.id}')" class="${check&&picked.includes(r.id)?'marked':''}">
+ ${check?`<td><input type="checkbox" aria-label="选择 ${esc(r.label)}" ${picked.includes(r.id)?'checked':''} ${['ok','part'].includes(r.state)?'':'disabled'} onchange="choose(${r.id},this)"></td>`:''}
+ <td>${btn(boxIcon(r.o.net==='Wi-Fi'?'Wifi':'Cable',r.o.net==='Wi-Fi'?blue:purple)+`<span class="clip" title="${esc(r.label)}">${esc(r.label)}<span class="tiny muted">${stamp(r.ts)}</span></span>`,`go('detail/${r.id}')`,'','name')}</td>
+ <td class="soft">${esc(r.host.name)}</td><td><div class="tags">${Object.keys(r.tasks).map(k=>`<span class="tag">${names[k]}</span>`).join('')}</div></td><td class="soft">${day(r.ts)===day(Date.now())?'今天 '+time(r.ts):stamp(r.ts)}</td><td>${badge(r.state)}</td><td>${link('详情',`go('detail/${r.id}')`)}</td></tr>`).join('')}</tbody></table></div>${rs.length?'':empty('没有符合条件的实验')}`
+}
+function home(){
+ let rs=records.filter(r=>r.t===target&&Date.now()-r.ts<=range*3600000);
+ let normal=rs.filter(r=>r.o.proto+' '+r.o.dir===flow),r=rs.find(r=>success(r,'trace')),last=rs[0];
+ return `<div class="heading"><div class="group"><h1>测量概览</h1><i class="vline"></i><span class="row source">${I('Monitor',16)}本机节点 A<span class="long">·　${last?.source||'192.168.1.108'}</span></span></div>
+ <div class="actions filters">${sel('测量目标','Server',hostList(),target,'target=+this.value;save();render()')}${sel('时间范围','Clock3',[[6,'近 6 小时'],[24,'近 24 小时'],[72,'近 3 天'],[168,'近 7 天']],range,'range=+this.value;save();render()')}${newBtn()}</div></div>
+ <div class="stack">${ongoing()}<div class="cards">${cols.map((_,i)=>metricCard(i===2?normal:rs,i)).join('')}</div><div class="grid">${trendPanel(metric===2?normal:rs)}${mapPanel(r)}</div><section class="panel recent"><div class="ph"><h2>最近实验</h2>${link('查看全部',`filter={q:'',t:'${target}',day:'',s:'all',page:1};go('history')`,'ArrowRight')}</div>${listTable(rs.slice(0,5))}</section></div>`
+}
+function ongoing(){
+ const r=records.find(r=>r.state==='run');return r?`<div class="panel spread" style="padding:14px 20px"><div class="row">${badge('run')}<span class="clip">${esc(r.label)}</span></div>${link('查看进度',`go('detail/${r.id}')`)}</div>`:''
+}
+function go(hash){if(location.hash==='#'+hash)enter();else location.hash=hash}
+function enter(){
+ let [p,id,k,h]=location.hash.slice(1).split('/');
+ route=p||'home';tab=types.includes(k)?k:'';view='graph';hop=Number(h)||0;
+ if(route==='compare'&&!picked.length){picked=records.filter(r=>r.t===0&&r.state==='ok'&&Object.keys(r.tasks).length===3).slice(0,2).reverse().map(r=>r.id);save()}
+ if(route==='new')draft={...defaults,t:hosts[id]?.enabled?+id:Math.max(0,hosts.findIndex(t=>t.enabled)),label:'',tools:types.slice(),fail:false};
+ render();window.scrollTo(0,0)
+}
+function render(){
+ const id=location.hash.split('/')[1];charts=[];topbar();
+ const pages={home,history:historyPage,compare:comparePage,targets:targetsPage,new:createPage,detail:()=>detailPage(find(id))};
+ $('main').innerHTML=Object.hasOwn(pages,route)?pages[route]():home();
+ charts.forEach(draw);if(route==='new')estimate()
+}
+window.onresize=()=>charts.forEach(draw);window.onhashchange=enter;
+
+
+function createPage(){
+ let d=draft,h=hosts[d.t];if(!h?.enabled)return `<div class="panel padded stack"><h2>暂无可用目标</h2>${btn('管理测量目标',"go('targets')",'Server')}</div>`;
+ if(!h.port)d.tools=d.tools.filter(k=>k!=='iperf');
+ const field=(name,key,input)=>`<label>${name}${input}</label>`,pick=(name,key,arr)=>field(name,key,`<select class="field" onchange="draft.${key}=this.value;render()">${options(arr.map(x=>[x,x]),d[key])}</select>`),
+ num=(name,k,min,max)=>field(name,k,`<input type="number" class="field" required min="${min}" max="${max}" step="1" value="${d[k]}" oninput="draft.${k}=this.value===''?'':Number(this.value);estimate()">`);
+ let cards=types.map((k,i)=>`<label class="box option ${d.tools.includes(k)?'active':''}"><input type="checkbox" ${k==='iperf'&&!h.port?'disabled':''} ${d.tools.includes(k)?'checked':''} onchange="toggleTool('${k}')"><span>${names[k]}<span class="caption">${['时延与丢包','逐跳路径',h.port?'吞吐量与抖动':'未配置服务端'][i]}</span></span></label>`).join('');
+ return `<div class="heading"><div class="row">${round('ArrowLeft',"go('home')",'返回概览')}<h1>新建实验</h1></div>${btn('恢复默认',`enter()`,'RotateCcw')}</div>
+ <form id="experiment" class="grid form" onsubmit="event.preventDefault();submitDraft()"><div class="stack">
+ <section class="panel padded stack"><h2>实验信息</h2><div class="two"><label>测量目标<select class="field" id="lab" onchange="changeHost(+this.value)">${options(hostList().filter(([i])=>hosts[i].enabled).map(([i,n])=>[i,n+' · '+hosts[i].ip]),d.t)}</select></label>${pick('接入方式（模拟）','net',['Wi-Fi','有线'])}</div>
+ <label>实验名称<input class="field" maxlength="42" value="${esc(d.label)}" placeholder="例如　实验室 Wi-Fi · 第一轮" oninput="draft.label=this.value"></label></section>
+ <section class="panel padded stack"><div class="spread"><h2>测量工具</h2><span class="caption">可多选，按顺序执行</span></div><div class="three">${cards}</div>
+ ${d.tools.includes('ping')?`<div class="rule"></div><div><h3 class="row">${boxIcon('Activity')}Ping</h3><div class="two">${num('探测次数（1–60 次）','count',1,60)}${num('单次超时（1–3 秒）','wait',1,3)}</div></div>`:''}
+ ${d.tools.includes('trace')?`<div class="rule"></div><div><h3 class="row">${boxIcon('Route',purple)}Traceroute</h3><div class="two">${num('最大跳数（1–30 跳）','max',1,30)}${num('等待超时（1–2 秒）','twait',1,2)}</div></div>`:''}
+ ${d.tools.includes('iperf')?`<div class="rule"></div><div><h3 class="row">${boxIcon('Gauge',green)}iPerf3 <small class="muted">端口 ${h.port}</small></h3><div class="two">${pick('传输协议','proto',['TCP','UDP'])}${pick('传输方向','dir',['正向','反向'])}${num('测试时长（5–30 秒）','duration',5,30)}${d.proto==='UDP'?num('目标速率（1–20 Mbit/s）','rate',1,20):''}</div></div><label class="option"><input type="checkbox" ${d.fail?'checked':''} onchange="draft.fail=this.checked">模拟 iPerf3 服务端连接失败</label>`:''}
+ </section></div>
+ <aside class="panel padded stack aside"><h2>实验预览</h2><div class="hint"><b>本机节点 A</b>　${d.net} · ${d.net==='Wi-Fi'?'192.168.1.108':'192.168.2.16'}<br>${I('ArrowDown',16)}<br><b>${esc(h.name)}</b>　${h.ip}</div>
+ <div class="steps">${d.tools.map((k,i)=>`<div class="step"><div class="row"><b>${i+1}</b>${names[k]}</div><span class="soft sm" id="est-${k}">${k==='iperf'?d.proto+' · '+(d.dir==='正向'?'本机 → 服务端':'服务端 → 本机'):''}</span></div>`).join('')||'请至少选择一个工具'}</div>
+ <div class="rule"></div><div class="spread"><span class="soft">预计演示时长</span><b>约 ${d.tools.length*3} 秒</b></div>
+ <p class="hint">当前为加速演示，页面仅生成模拟样本，不发送网络流量。${d.tools.includes('iperf')?(d.proto==='TCP'?'实际 TCP 测试可能占满链路。':'实际 UDP 测试会产生指定速率的流量。'):''}</p>
+ <button class="btn primary" style="height:44px" ${!d.tools.length?'disabled':''}>${I('Play')} ${records.some(active)?'加入队列':'开始测量'}</button></aside></form>`
+}
+function estimate(){if($('est-ping'))$('est-ping').textContent=(draft.count||'—')+' 次 · '+(draft.wait||'—')+' 秒超时';if($('est-trace'))$('est-trace').textContent='最多 '+(draft.max||'—')+' 跳'}
+function changeHost(t){if(!hosts[draft.t].port&&hosts[t].port)draft.tools.push('iperf');draft.t=t;render()}
+function toggleTool(k){draft.tools=types.filter(t=>t===k?!draft.tools.includes(t):draft.tools.includes(t));render()}
+function submitDraft(){
+ const {label,tools,t,fail,...o}=draft;
+ if(!tools.length||!$('experiment').reportValidity())return;
+ startRun(t,label.trim()||`${o.net} · ${tools.length>1?'综合':names[tools[0]]}测量 ${time(Date.now())}`,o,tools,fail)
+}
+function startRun(t,label,o,tools,fail=false,parent=null){
+ if(!hosts[t].enabled||tools.includes('iperf')&&!hosts[t].port)return toast('目标或所需工具不可用');
+ if(records.filter(r=>r.state==='queue').length>=10)return toast('队列已满，请稍后重试');
+ const lat=(t===1?2:t===2?18:11)+(o.net==='Wi-Fi'?2.1:0)+Math.random()*2;
+ const r=make(t,label,Date.now(),o,tools,lat,(o.net==='Wi-Fi'?720:880)+Math.random()*55,t===1?2:t===2?6:o.net==='Wi-Fi'?5:4,o.count>=15&&o.net==='Wi-Fi'&&uid%2===0?1:0);
+ r.state='queue';r.parent=parent;r.fail=fail;r.sim={};for(let k of tools){r.sim[k]=r[k];r[k]=[];r.tasks[k]='queue'}
+ records.unshift(r);target=t;if(tools.includes('iperf'))flow=o.proto+' '+o.dir;next();save();go('detail/'+r.id);
+}
+function next(){
+ if(records.some(r=>r.state==='run'))return;
+ const r=records.slice().reverse().find(r=>r.state==='queue');if(!r)return;
+ if(!hosts[r.t].enabled||r.tasks.iperf&&hosts[r.t].port!==r.host.port){r.state='stop';Object.keys(r.tasks).forEach(k=>r.tasks[k]='stop');delete r.sim;return next()}
+ r.state='run';r.ts=Date.now();r.tasks[Object.keys(r.tasks)[0]]='run';r.tick=0;
+}
+function advance(){
+ let r=records.find(r=>r.state==='run');if(!r)return;
+ let k=types.find(k=>r.tasks[k]==='run');r.tick++;
+ if(k!=='iperf')r[k]=r.sim[k].slice(0,Math.ceil(r.sim[k].length*r.tick/6));
+ let finished=r.tick>=6;
+ if(finished){
+ if(k==='iperf'&&r.fail){r.tasks[k]='fail'}else{r.tasks[k]='ok';r[k]=r.sim[k]}
+ let n=types.find(x=>r.tasks[x]==='queue');
+ if(n){r.tasks[n]='run';r.tick=0}
+ else{r.state=r.tasks.iperf==='fail'?Object.values(r.tasks).includes('ok')?'part':'fail':'ok';delete r.sim;next();toast(r.state==='ok'?'模拟测量已完成':'iPerf3 连接失败，可在详情中单独重试')}
+ if(route==='detail'&&location.hash.split('/')[1]==r.id&&n&&tab===k&&view==='graph'){tab=n;hop=0}
+ }
+ save();
+ if((route==='detail'&&location.hash.split('/')[1]==r.id)||(finished&&['history','home','detail'].includes(route)))render()
+}
+function stopRun(id){
+ const r=find(id);if(!active(r))return;for(let k in r.tasks)if(['queue','run'].includes(r.tasks[k]))r.tasks[k]='stop';
+ r.state='stop';delete r.sim;next();save();render();toast('已取消，已取得的样本仍可查看')
+}
+function retry(id,k){
+ const r=find(id);if(k==='iperf'&&r.host.port!==hosts[r.t].port)return toast('目标端口已变更，请重新创建实验');
+ startRun(r.t,`${r.label.slice(0,32)} · 重试`,r.o,[k],false,r.id)
+}
+
+
+function detailRows(r,k){
+ if(k==='ping')return [['序号','目标 IP','状态','往返时延 (ms)'],...r.ping.map((x,i)=>[i+1,r.host.ip,x===null?'超时':'收到应答',x??''])];
+ if(k==='trace')return [['TTL','响应地址','探测 1 (ms)','探测 2 (ms)','探测 3 (ms)','平均 RTT (ms)'],...r.trace.map((p,i)=>[i+1,p.ip,...p.times.map(t=>t??'*'),fmt(avg(p.times),2)])];
+ if(k==='iperf')return [['时间段 (s)','协议','方向','接收吞吐量 (Mbit/s)','目标速率 (Mbit/s)'],...r.iperf.map((x,i)=>[i+' – '+(i+1),r.o.proto,r.o.dir,x,r.o.proto==='UDP'?r.o.rate:''])];
+ return [['平均 RTT (ms)','丢包率 (%)','接收吞吐量 (Mbit/s)','路由跳数','抖动 (ms)','UDP 丢失数','UDP 总数'],[...cols.map((x,i)=>fmt(value(r,i),i===3?0:2)),...[r.jitter,r.lost,r.total].map(x=>success(r,'iperf')?x??'':'')]]
+}
+function table(rows){
+ return `<div class="scroll"><table><thead><tr>${rows[0].map(s=>`<th>${esc(s)}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+}
+function mockRaw(r,k){
+ let ip=r.host.ip;
+ if(r.tasks[k]==='fail')return 'iperf3: error - unable to connect to server: Connection refused';
+ if(k==='ping')return `PING ${ip} · 32 bytes\n`+r.ping.map((x,i)=>x==null?`icmp_seq=${i+1} Request timed out`:`32 bytes from ${ip}: icmp_seq=${i+1} time=${x} ms`).join('\n');
+ if(k==='trace')return `traceroute to ${ip}, ${r.o.max} hops max\n`+r.trace.map((p,i)=>`${i+1}   ${p.ip.padEnd(17)}${p.times.map(x=>x===null?'*':x+' ms').join('    ')}`).join('\n');
+ return r.iperf.length?JSON.stringify({start:{target:ip,port:r.host.port,protocol:r.o.proto,reverse:r.o.dir==='反向'},intervals:r.iperf.map((x,i)=>({start:i,end:i+1,bits_per_second:Math.round(x*1e6)})),end:{sum_received:{bits_per_second:Math.round(avg(r.iperf)*1e6),jitter_ms:r.jitter,lost_packets:r.lost,packets:r.total}}},null,2):'等待测试结束后生成 JSON'
+}
+function csvDialog(id){let r=find(id);modal('导出 CSV',`<div class="soft break">${esc(r.label)} · ${r.host.ip}</div><div class="stack">${['summary',...Object.keys(r.tasks)].map(k=>btn(k==='summary'?'实验汇总':names[k]+' 采样明细',`csv([${id}],'${k}')`,'Download','btn',k!=='summary'&&!r[k].length?'disabled':'')).join('')}</div>`)}
+function csv(ids,k='summary'){
+ let rows=[],hide=v=>{let s=String(v??'');return '"'+(/^\s*[=+\-@]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'};
+ ids.map(find).forEach((r,i)=>{
+ let [h,...list]=detailRows(r,k);
+ if(!i)rows.push(['数据类型','实验 ID','实验名称','时间（本地）','测量源','目标别名','目标 IP','接入方式','状态','协议','方向','测试时长 (s)','Ping 次数','最大跳数',...(k==='iperf'?[h[0],...h.slice(3)]:h)]);
+ for(let a of list)rows.push(['模拟数据',r.id,r.label,day(r.ts)+' '+time(r.ts),r.source,r.host.name,r.host.ip,r.o.net,stateNames[r.state],...(r.tasks.iperf?[r.o.proto,r.o.dir,r.o.duration]:['','','']),r.tasks.ping?r.o.count:'',r.tasks.trace?r.o.max:'',...(k==='iperf'?[a[0],...a.slice(3)]:a)])
+ });
+ let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(hide).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));link.download=`NetScope-模拟-${ids.join('-')}-${k}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);closeModal();toast('已生成 CSV 文件')
+}
+const metrics=items=>`<div class="metrics">${items.map(([name,v])=>`<div><p class="caption">${name}</p><div class="val">${v}</div></div>`).join('')}</div>`;
+function detailMetrics(r,k){
+ let a=r[k],ok=a.filter(x=>x!=null);
+ if(k==='ping')return metrics([['有效应答',`${ok.length} / ${a.length}`],['平均 RTT (ms)',fmt(avg(ok),2)],['最小 / 最大 (ms)',ok.length?`${fmt(Math.min(...ok))} / ${fmt(Math.max(...ok))}`:'—'],['丢包率',a.length?fmt((1-ok.length/a.length)*100)+'%':'—']]);
+ if(k==='trace')return metrics([['已探测跳数',a.length],['未响应跳数',a.filter(x=>x.ip==='*').length],['目标状态',a.at(-1)?.end?'已到达':active(r)?'探测中':'未到达']]);
+ return metrics([['接收端平均 (Mbit/s)',fmt(avg(a))],['传输方向',r.o.dir==='正向'?'本机 → 服务端':'服务端 → 本机'],...(r.o.proto==='UDP'?[['抖动 (ms)',fmt(r.jitter,2)],['UDP 丢包率',fmt(r.lost/r.total*100,2)+'%']]:[['时长',r.o.duration+' s']])])
+}
+function setView(v){view=v;render()}
+function setTab(k){tab=k;hop=0;view='graph';history.replaceState(null,'','#detail/'+location.hash.split('/')[1]+'/'+k);render()}
+function detailPage(r){
+ if(!r)return empty('未找到此实验');
+ if(!r.tasks[tab])tab=types.find(x=>r.tasks[x]==='run')||Object.keys(r.tasks)[0];
+ let k=tab,s=r.tasks[k],a=r[k],o=r.o;
+ if(hop>r.trace.length)hop=0;
+ let configText={ping:`${o.count} 次探测 · 超时 ${o.wait} 秒`,trace:`最多 ${o.max} 跳 · 每跳探测 3 次 · 超时 ${o.twait} 秒`,iperf:`${o.proto} ${o.dir} · ${o.duration} 秒 · 端口 ${r.host.port}${o.proto==='UDP'?' · 目标 '+o.rate+' Mbit/s':''}`};
+ let body='';
+ if(view==='raw')body=`<pre>${esc('【模拟输出】 '+names[k]+' · '+stateNames[s]+'\n'+mockRaw(r,k))}</pre>`;
+ else if(s==='fail')body=empty('连接失败 · iPerf3 服务端未启动。模拟恢复后可单独重试该项。');
+ else if(!a.length)body=empty(s==='run'?k==='iperf'?'正在测量吞吐量，结束后显示曲线…':'正在采集样本…':s==='stop'?'已取消，未采集到样本':'等待前序任务完成');
+ else if(view==='table')body=table(detailRows(r,k));
+ else if(k==='trace')body=`${pathMap(r,true)}<div class="padded stack">${hopInfo(r,hop)}<div class="caption">点击路径中的设备查看该跳的三次响应。虚线表示未响应的位置。</div></div>${table(detailRows(r,k))}`;
+ else body=chart([{a,name:k==='ping'?'往返时延':'接收端吞吐量',c:k==='ping'?blue:green}],a.map((_,i)=>k==='ping'?'#'+(i+1):i+1+'s'),k==='ping'?'ms':'Mbit/s',k==='iperf'&&o.proto==='UDP'?['目标',o.rate]:avg(a.filter(x=>x!=null))!=null?['均值',avg(a.filter(x=>x!=null))]:null,k==='ping'?'序号 · × 表示超时':'时间（秒）');
+ return `<div class="heading"><div class="row">${round('ArrowLeft',"go('history')",'返回实验记录')}<h1 class="break">${esc(r.label)}</h1>${badge(r.state)}</div>
+ <div class="actions">${active(r)?btn('停止实验',`stopRun(${r.id})`,'CircleStop','btn danger'):btn('导出 CSV',`csvDialog(${r.id})`,'Download')}${newBtn()}</div></div>
+ <div class="stack"><section class="panel padded stack"><div class="spread actions"><div class="actions">${boxIcon('Monitor')}本机节点 A <span class="soft">${r.source} · ${o.net}</span>${I('ArrowRight')}${boxIcon('Server',purple)}<b>${esc(r.host.name)}</b> ${r.host.ip}</div><span class="soft sm">#${r.id}　${day(r.ts)} ${time(r.ts)}</span></div>
+ ${r.parent?link('查看原实验 #'+r.parent,`go('detail/${r.parent}')`):''}
+ <div class="tabs">${Object.keys(r.tasks).map(x=>btn(`${names[x]} ${badge(r.tasks[x])}`,`setTab('${x}')`,'',tab===x?'active':'')).join('')}</div>
+ ${active(r)?`<div class="caption">${r.state==='queue'?'正在排队，前方还有 '+records.filter(x=>active(x)&&x.id<r.id).length+' 组实验':'加速演示中 · 正在运行 '+names[types.find(x=>r.tasks[x]==='run')]}</div><div class="progress"><div style="width:${r.state==='queue'?0:100*(Object.values(r.tasks).filter(x=>x==='ok').length+r.tick/6)/Object.keys(r.tasks).length}%"></div></div>`:''}</section>
+ <section class="panel"><div class="ph"><div class="actions"><h2>${names[k]} 测量结果</h2><span class="caption">${configText[k]}</span></div><div class="actions">${!active(r)?btn(s==='fail'?'恢复并重试':'单项重试',`retry(${r.id},'${k}')`,'RotateCcw','btn small'):''}${seg([['graph','图表'],['table','明细'],['raw','原始输出']],view,'setView')}</div></div>${a.length?detailMetrics(r,k):''}${body}</section></div>`
+}
+
+
+function choose(id,el){
+ if(el.checked&&picked.length===2){el.checked=false;toast('最多对比两组，请先取消一个选择');return}
+ picked=el.checked?[...picked,id]:picked.filter(i=>i!==id);save();render()
+}
+function historyPage(){
+ const rs=records.filter(r=>(filter.t==='all'||filter.t==r.t)&&(filter.s==='all'||filter.s===r.state)&&(!filter.day||day(r.ts)===filter.day)&&(!filter.q||[r.label,r.host.name,r.host.ip,r.id,r.o.net].join(' ').toLowerCase().includes(filter.q.toLowerCase())));
+ const n=Math.max(1,Math.ceil(rs.length/10));filter.page=Math.min(n,filter.page);
+ return `<div class="heading"><div class="group"><h1>实验记录</h1><span class="soft">共 ${rs.length} 条</span></div>${newBtn()}</div>
+ <div class="stack"><div class="panel padded actions"><input id="kw" class="field fill" style="min-width:165px" type="search" aria-label="搜索实验" value="${esc(filter.q)}" placeholder="搜索名称、目标或 IP" oninput="searchText(this)">${sel('目标','Server',[['all','全部目标'],...hostList()],filter.t,"filter.t=this.value;filter.page=1;render()")}${sel('状态','CircleDot',[['all','全部状态'],...Object.entries(stateNames)],filter.s,"filter.s=this.value;filter.page=1;render()")}<input class="field" type="date" aria-label="实验日期" value="${filter.day}" onchange="filter.day=this.value;filter.page=1;render()">${btn('重置',`filter={q:'',t:'all',s:'all',day:'',page:1};render()`,'RotateCcw')}</div>
+ <div class="panel recent"><div class="ph"><div class="actions"><strong>已选 ${picked.length} / 2</strong>${picked.map((id,i)=>btn(`${'AB'[i]} · <span class="clip">${esc(find(id).label)}</span> ${I('X',13)}`,`picked=picked.filter(x=>x!==${id});save();render()`,'','tag')).join('')}</div><div class="actions">${picked.length?btn('清空选择','picked=[];save();render()','','textbtn'):''}${btn('对比实验',"go('compare')",'GitCompareArrows','btn primary',picked.length===2?'':'disabled')}</div></div>${listTable(rs.slice((filter.page-1)*10,filter.page*10),true)}<div class="padded spread"><span class="soft sm">第 ${filter.page} / ${n} 页</span><div class="actions">${btn('上一页','filter.page--;render()','','btn small',filter.page===1?'disabled':'')}${btn('下一页','filter.page++;render()','','btn small',filter.page===n?'disabled':'')}</div></div></div></div>`
+}
+function searchText(el){
+ if(el.composing)return;
+ let pos=el.selectionStart;filter.q=el.value;filter.page=1;render();$('kw').focus();$('kw').setSelectionRange(pos,pos)
+}
+const eligible=()=>records.filter(r=>['part','ok'].includes(r.state));
+function changeCompare(i,id){if(picked[1-i]==id){picked.reverse()}else picked[i]=+id;save();render()}
+function compareChange(k){compareMetric=+k;render()}
+function comparison(r,s){
+ let same=r.t===s.t,iperf=same&&r.o.proto===s.o.proto&&r.o.dir===s.o.dir;
+ let rows=[['对比指标','A · 基准','B · 对照','差值（B − A）']];
+ cols.forEach((name,i)=>{
+ let a=value(r,i),b=value(s,i),d=b!=null&&a!=null&&same&&(i!==2||iperf)?+(b-a).toFixed(i===3?0:2):null;
+ rows.push([name+' ('+units[i]+')',fmt(a,i===3?0:2),fmt(b,i===3?0:2),d==null?'—':(d>0?'+':'')+d+' '+(i===1?'个百分点':units[i])])
+ });
+ let m=compareMetric,k=toolFor[m],a=r[k],b=s[k],len=Math.max(a.length,b.length);
+ let panel='',unit=units[m],labels=Array.from({length:len},(_,i)=>m===0?'#'+(i+1):`${i+1}s`);
+ if(!success(r,k)||!success(s,k))panel=empty('至少有一次实验缺少此项完整数据');
+ else if(m===3){
+ let paths=[['跳数','A · 地址','B · 地址','可见路径差异']];
+ for(let i=0;i<len;i++){
+ let x=a[i]?.ip,y=b[i]?.ip;
+ paths.push([i+1,x||'—',y||'—',!same?'不同目标':!x||!y?'缺少一侧':x==='*'||y==='*'?'未知':x===y?'相同':'观测不同'])
+ }
+ panel=table(paths)
+ }else if(!same||m===2&&!iperf)panel=empty('目标、协议或方向不同，仅并排展示汇总结果');
+ else panel=chart([{a,name:'A · '+r.o.net,c:blue},{a:b,name:'B · '+s.o.net,c:purple}],labels,unit,null,'单位 · '+unit);
+ return `<section class="panel"><div class="ph"><h2>测量指标</h2><span class="caption">差值以实验 A 为基准</span></div>${table(rows)}</section><section class="panel"><div class="ph"><h2>${m===3?'路径差异':'采样曲线'}</h2>${seg([[0,'时延'],[2,'吞吐量'],[3,'路由路径']],m,'compareChange')}</div>${panel}</section>`
+}
+function comparePage(){
+ let choices=eligible(),selIds=picked.map(find);
+ if(selIds.length!==2)return `<div class="heading"><h1>实验对比</h1></div><div class="panel empty">${I('GitCompareArrows',35)}请先选择两次已完成或部分完成的实验${btn('选择实验',"go('history')",'History','btn primary')}</div>`;
+ const [r,s]=selIds,desc=x=>[x.host.ip,x.o.net,x.tasks.ping?x.o.count+' 次':'—',x.tasks.trace?x.o.max+' 跳':'—',x.tasks.iperf?x.o.proto+' '+x.o.dir:'—',x.tasks.iperf?x.o.duration+' 秒':'—',x.tasks.iperf&&x.o.proto==='UDP'?x.o.rate+' Mbit/s':'—'];
+ let diffs=['目标 IP','接入方式','Ping 次数','最大跳数','协议与方向','测试时长','UDP 发送速率'].filter((_,i)=>desc(r)[i]!==desc(s)[i]);
+ return `<div class="heading"><h1>实验对比</h1><div class="actions">${btn('交换顺序','picked.reverse();save();render()','ArrowRightLeft')}${btn('导出对比数据','csv(picked)','Download','btn primary')}</div></div>
+ <div class="stack"><div class="two form">${selIds.map((x,i)=>`<section class="panel padded stack"><div class="spread"><h2 style="color:${i?purple:blue}">${i?'B　对照实验':'A　基准实验'}</h2>${link('实验详情',`go('detail/${x.id}')`)}</div>
+ <select class="field" aria-label="选择实验 ${'AB'[i]}" onchange="changeCompare(${i},this.value)">${options(choices.map(y=>[y.id,`${stamp(y.ts)} · ${y.label} · #${y.id}`]),x.id)}</select><div class="actions soft sm">${I(x.o.net==='Wi-Fi'?'Wifi':'Cable')} ${esc(x.host.name)} · ${x.host.ip} · ${x.o.net} ${Object.keys(x.tasks).map(k=>`<span class="tag">${k==='iperf'?`${x.o.proto} ${x.o.dir} ${x.o.duration}s${x.o.proto==='UDP'?' '+x.o.rate+' Mbit/s':''}`:k==='ping'?'Ping '+x.o.count+' 次':'最多 '+x.o.max+' 跳'}</span>`).join('')}</div></section>`).join('')}</div>
+ <div class="panel row" style="padding:14px 20px">${I('Info')} ${diffs.length?'条件差异　'+diffs.join('、')+'。请结合实验条件解读差值。':'两次实验的主要配置一致。'}</div>${comparison(r,s)}</div>`
+}
+
+
+function targetsPage(){
+ return `<div class="heading"><div class="group"><h1>目标管理</h1><span class="soft">已启用 ${hosts.filter(h=>h.enabled).length} / ${hosts.length}</span></div>${newBtn()}</div><div class="stack"><section class="panel"><div class="ph"><h2>授权实验主机</h2><span class="caption">仅限预设地址 · 配置保存在本机</span></div><div class="scroll"><table><thead><tr><th>目标别名</th><th>IPv4 地址</th><th>iPerf3 端口</th><th>最近实验</th><th>状态</th><th>操作</th></tr></thead><tbody>${hosts.map((h,i)=>{
+ let r=records.find(r=>r.t===i);
+ return `<tr><td><div class="row">${boxIcon(i===1?'Router':'Server')}<b>${esc(h.name)}</b></div></td><td>${h.ip}</td><td>${h.port||'未配置'}</td><td>${r?btn(stamp(r.ts)+' · '+stateNames[r.state],`go('detail/${r.id}')`,'','textbtn'):'—'}</td><td><span class="row ${h.enabled?'good':'muted'}"><i class="dot"></i>${h.enabled?'已启用':'已停用'}</span></td><td><div class="actions">${btn('编辑',`editHost(${i})`,'Pencil','btn small')}${btn('新建实验',`go('new/${i}')`,'','textbtn',h.enabled?'':'disabled')}</div></td></tr>`
+ }).join('')}</tbody></table></div></section>
+ <section class="panel padded stack"><div class="spread"><h2>测量节点自检</h2><span class="caption">模拟环境 · 本机节点 A</span></div><div class="three">${types.map((k,i)=>`<article class="box stack"><div class="spread"><div class="row">${boxIcon(['Activity','Route','Gauge'][i],[blue,purple,green][i])}<b>${names[k]}</b></div><span class="good row">${I('CircleCheck',16)}可用</span></div><p class="soft sm">${['ICMP 回显 · 支持 IPv4','ICMP 探测 · 每跳三次','TCP / UDP · 支持正向与反向'][i]}</p></article>`).join('')}</div><p class="hint">此处仅展示模拟能力，不会检查真实设备。Ping 与 Traceroute 对所有启用目标可用。iPerf3 需要配置服务端端口，停用目标不影响历史记录。</p></section></div>`
+}
+function editHost(i){
+ let h=hosts[i];if(records.some(r=>active(r)&&r.t===i))return toast('目标还有未结束的实验，请先停止或等待完成');
+ modal('编辑测量目标',`<form class="form stack" onsubmit="event.preventDefault();updateHost(${i})"><label>目标别名<input class="field" id="alias" required maxlength="20" value="${esc(h.name)}"></label><label>授权 IPv4 地址<input class="field" disabled value="${h.ip}"></label>
+ <label>iPerf3 服务端口<select class="field" id="port">${options(i===1?[[0,'未配置（当前目标仅支持基础探测）']]:[[5201,'5201'],[5202,'5202'],[0,'未配置']],h.port)}</select></label>
+ <label class="option"><input type="checkbox" id="enabled" ${h.enabled?'checked':''}>启用目标</label>
+ <div id="feedback" class="warn"></div><div class="actions push">${btn('取消','closeModal()')}<button class="btn primary">保存修改</button></div></form>`)
+}
+function updateHost(i){
+ let name=$('alias').value.trim();if(!name||hosts.some((h,j)=>i!==j&&name===h.name))return $('feedback').textContent='请输入不重复的目标名称';
+ Object.assign(hosts[i],{name,port:+$('port').value,enabled:$('enabled').checked});save();closeModal();render();toast('已保存目标配置')
+}
+
+document.addEventListener('compositionstart',e=>e.target.composing=true);
+document.addEventListener('compositionend',e=>{e.target.composing=false;if(e.target.id==='kw') searchText(e.target)});
+init();enter();timer=setInterval(advance,500);
+</script></body></html>

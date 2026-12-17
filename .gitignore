@@ -1,0 +1,9 @@
+node_modules/
+dist/
+data/
+config/targets.local.json
+*.log
+*.tsbuildinfo
+test-results/
+tools/
+tmp/pdfs/
