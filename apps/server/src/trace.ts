@@ -64,7 +64,12 @@ export function parseHop(
     return null
   return { ttl, addresses, probes, unreachable: unreachable.test(body) }
 }
-export function classify(hops: Hop[], ip: string, max: number): TraceEnd {
+export function classify(
+  hops: Hop[],
+  ip: string,
+  max: number,
+  raw = '',
+): TraceEnd {
   const last = hops.at(-1)
   // A Linux !H on one probe does not invalidate another reply from the target.
   // Windows only supplies a row-level address, so keep row errors authoritative there.
@@ -78,7 +83,25 @@ export function classify(hops: Hop[], ip: string, max: number): TraceEnd {
     )
   )
     return 'reached'
-  if (last?.unreachable) return 'unreachable'
+  // Windows may print a terminal error without three probes. Ignore old hop errors.
+  const terminal =
+    raw
+      .trim()
+      .split(/\r?\n/)
+      .filter(
+        (line) =>
+          line.trim() &&
+          !/trace complete|跟踪完成|追踪完成|追蹤完成/i.test(line),
+      )
+      .at(-1) ?? ''
+  if (
+    last?.unreachable ||
+    (unreachable.test(terminal) &&
+      (!last ||
+        !terminal.match(/^\s*\d+\s/) ||
+        parseInt(terminal, 10) >= last.ttl))
+  )
+    return 'unreachable'
   return last?.ttl === max ? 'limit' : 'incomplete'
 }
 type TraceResult = { raw: string; reason: TraceEnd; error?: string }
@@ -166,9 +189,7 @@ export const trace: TraceProbe = async (ip, max, timeout, signal, onHop) => {
       try {
         if (pending.length) accept(decode(pending))
         const raw = decode(Buffer.concat(chunks)).trim()
-        let reason = classify(hops, ip, max)
-        if (unreachable.test(raw) && reason !== 'reached')
-          reason = 'unreachable'
+        const reason = classify(hops, ip, max, raw)
         if (!signal.aborted && !error) {
           if (
             /permission denied|not permitted|requires.*privilege|权限不足|access is denied/i.test(

@@ -26,6 +26,7 @@ const router = createRouter({
     { path: '/detail/:id', component: Detail },
     { path: '/history', component: History },
     { path: '/compare', component: Compare },
+    { path: '/diagnostics', component: () => import('./Diagnostics.vue') },
     { path: '/targets', component: Targets },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

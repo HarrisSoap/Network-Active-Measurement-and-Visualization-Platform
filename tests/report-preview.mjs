@@ -13,6 +13,7 @@ import { Store, root } from '../apps/server/src/store.ts'
 import { createApp } from '../apps/server/src/app.ts'
 import assert from 'node:assert/strict'
 const dir = resolve(root, 'test-results')
+mkdirSync(dir, { recursive: true })
 const file = readdirSync(dir)
   .filter((n) => n.startsWith('combined-'))
   .map((n) => resolve(dir, n, 'combined.sqlite'))
@@ -20,7 +21,9 @@ const file = readdirSync(dir)
   .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0]
 if (!file) throw Error('请先运行 npm run test:combined')
 const temp = resolve(root, 'tmp/pdfs'),
-  folder = resolve(root, 'output/pdf')
+  folder = process.argv.includes('--update-sample')
+    ? resolve(root, 'output/pdf')
+    : temp
 for (const d of [temp, folder]) mkdirSync(d, { recursive: true })
 const target = resolve(mkdtempSync(resolve(temp, 'sample-')), 'report.sqlite')
 const db = new DatabaseSync(file, { readOnly: true })

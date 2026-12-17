@@ -26,11 +26,11 @@ async function checkExisting() {
     signal: AbortSignal.timeout(1500),
   })
     .then((r) => r.json())
-    .catch(() => null)) as { targets?: unknown; domainTargets?: boolean } | null
+    .catch(() => null)) as { targets?: unknown; diagnostics?: boolean } | null
   if (!Array.isArray(running?.targets)) return false
-  if (!running.domainTargets) {
+  if (!running.diagnostics) {
     console.error(
-      '旧版 NetScope 正在运行，尚不支持添加域名。请等实验结束，在原启动窗口按 Ctrl+C，再重新启动新版。',
+      '旧版 NetScope 正在运行，尚不支持网络诊断。请等实验结束，在原启动窗口按 Ctrl+C，再重新启动新版。',
     )
     process.exitCode = 1
   } else {

@@ -1,3 +1,8 @@
+import { diagnose, services } from './diagnostics.ts'
+import {
+  diagnosticInput,
+  type Options,
+} from '../../../packages/contracts/diagnostics.ts'
 import { point } from '../../../packages/contracts/insights.ts'
 import { reportHtml, printReport } from './report.ts'
 import { iperfAvailable, type IperfProbe } from './iperf.ts'
@@ -34,7 +39,7 @@ const filters = Type.Object(
   {
     page: Type.Optional(Type.String({ pattern: '^[1-9][0-9]{0,4}$' })),
     target: Type.Optional(Type.String({ maxLength: 40 })),
-    q: Type.Optional(Type.String({ maxLength: 100 })),
+    q: Type.Optional(Type.String({ maxLength: 254 })),
     tool: Type.Optional(
       Type.Union([
         Type.Literal('ping'),
@@ -337,6 +342,7 @@ export function createApp(
   traceProbe?: TraceProbe,
   iperfProbe?: IperfProbe,
   resolver?: LookupV4,
+  io = services,
 ) {
   const app = Fastify({
     bodyLimit: 4096,
@@ -379,12 +385,27 @@ export function createApp(
     node: hostname(),
     manualTargets: true,
     domainTargets: true,
+    diagnostics: true,
     platform: process.platform,
     available,
     traceAvailable: traceAvailable || !!traceProbe,
     iperfAvailable: iperfAvailable || !!iperfProbe,
     targets: store.targets(),
   }))
+  let diagnosing = false
+  app.post<{ Body: Options }>(
+    base + '/diagnostics',
+    { schema: { body: diagnosticInput } },
+    async (req) => {
+      if (diagnosing) return problem(429, '已有诊断进行中，请稍后重试')
+      diagnosing = true
+      try {
+        return await diagnose(store, req.body, resolver, io)
+      } finally {
+        diagnosing = false
+      }
+    },
+  )
   app.get(base + '/targets', async () => store.targets())
   app.post<{ Body: Static<typeof resolveDomain> }>(
     base + '/targets/resolve',

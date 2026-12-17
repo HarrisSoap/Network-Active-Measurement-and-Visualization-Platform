@@ -2,6 +2,7 @@
 import { watchEffect, ref } from 'vue'
 import {
   Activity,
+  Stethoscope,
   Server,
   LayoutDashboard,
   Monitor,
@@ -21,6 +22,7 @@ const links = [
   ['/screen', '性能大屏', Monitor],
   ['/history', '实验记录', History],
   ['/compare', '实验对比', GitCompareArrows],
+  ['/diagnostics', '网络诊断', Stethoscope],
   ['/targets', '目标管理', Server],
 ] as const
 const help = ref<HTMLDialogElement>()
@@ -73,7 +75,9 @@ poll(refresh, () =>
     <RouterView
       v-if="snapshot"
       :key="
-        route.path === '/new' || route.path === '/compare'
+        route.path === '/diagnostics' ||
+        route.path === '/new' ||
+        route.path === '/compare'
           ? route.fullPath
           : route.path
       "

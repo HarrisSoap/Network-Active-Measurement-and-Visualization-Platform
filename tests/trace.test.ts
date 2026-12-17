@@ -194,3 +194,17 @@ test('同跳的不可达标记只影响对应探测，目标的正常响应仍�
     'unreachable',
   )
 })
+test('中间跳出现不可达后仍有响应时按末跳判定，并保留 Windows 末尾错误', () => {
+  const raw = '1 192.0.2.1 2 ms !H 2 ms 3 ms\n2 * * *'
+  const hops = [parseHop(raw.split('\n')[0], 'linux')!, second]
+  assert.equal(classify(hops, '127.0.0.1', 2, raw), 'limit')
+  assert.equal(
+    classify(
+      [first],
+      '127.0.0.1',
+      4,
+      '2 Destination host unreachable.\n\nTrace complete.',
+    ),
+    'unreachable',
+  )
+})

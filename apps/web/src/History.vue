@@ -131,7 +131,7 @@ function clear() {
         type="search"
         class="field"
         placeholder="搜索名称、域名或 IP"
-        maxlength="80"
+        maxlength="254"
         aria-label="搜索"
       />
       <select v-model="target" class="field" aria-label="目标">

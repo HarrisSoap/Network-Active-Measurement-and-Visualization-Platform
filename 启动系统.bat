@@ -3,9 +3,10 @@ setlocal
 pushd "%~dp0" || exit /b 1
 where node >nul 2>&1 || goto :missing
 node -e "const [m,n]=process.versions.node.split('.').map(Number);process.exit(m===24&&n>=12?0:1)" || goto :missing
-if not exist "node_modules\fastify\package.json" call npm.cmd ci --no-fund --no-audit
+if not exist "node_modules\fastify\package.json" call npm.cmd ci --include=dev --no-fund --no-audit
 if errorlevel 1 goto :failed
-if not exist "apps\web\dist\index.html" call npm.cmd run build
+node scripts\check-web-build.mjs
+if errorlevel 1 call npm.cmd run build
 if errorlevel 1 goto :failed
 if /i "%~1"=="--check" (
   node apps\server\src\index.ts --check

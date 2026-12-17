@@ -36,7 +36,7 @@ const router = useRouter()
           <th>测量工具</th>
           <th>测量结果</th>
           <th>创建时间</th>
-          <th>状态</th>
+          <th>执行状态</th>
           <th>操作</th>
         </tr>
       </thead>
@@ -101,7 +101,12 @@ const router = useRouter()
                 : r.iperf.intervals.length + ' 段'
             }}
           </td>
-          <td v-else>
+          <td
+            v-else
+            :class="{
+              warn: stats(r.samples).sent && !stats(r.samples).received,
+            }"
+          >
             {{ stats(r.samples).received }} / {{ stats(r.samples).sent }} 次应答
             · {{ stats(r.samples).avg
             }}{{ stats(r.samples).received ? ' ms' : '' }}
@@ -109,7 +114,10 @@ const router = useRouter()
           <td>{{ stamp(r.created) }}</td>
           <td>
             <span class="status" :class="r.status"
-              ><i class="dot"></i>{{ states[r.status] }}</span
+              ><i class="dot"></i
+              >{{
+                r.status === 'succeeded' ? '已完成' : states[r.status]
+              }}</span
             >
           </td>
           <td>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pingEvidence } from '../../../packages/contracts/diagnostics'
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import TaskResult from './TaskResult.vue'
@@ -74,7 +75,8 @@ async function stop() {
         /></RouterLink>
         <h1 class="break">{{ r.label }}</h1>
         <span class="status" :class="r.status"
-          ><i class="dot"></i>{{ states[r.status] }}</span
+          ><i class="dot"></i
+          >{{ r.status === 'succeeded' ? '执行完成' : states[r.status] }}</span
         >
       </div>
       <div class="actions">
@@ -117,6 +119,26 @@ async function stop() {
       </div>
     </div>
     <div class="stack">
+      <div class="panel padded spread" v-if="!active(r)">
+        <div
+          v-if="pingEvidence(r)?.sent"
+          :class="pingEvidence(r)?.received ? 'good' : 'warn'"
+        >
+          <b>{{
+            pingEvidence(r)?.received ? 'Ping 收到应答' : 'Ping 未收到应答'
+          }}</b>
+          · {{ pingEvidence(r)?.received }} / {{ pingEvidence(r)?.sent }} 次
+          <div class="caption" v-if="!pingEvidence(r)?.received">
+            任务执行完成不代表目标可达。可进一步检查解析结果和 TCP 连接。
+          </div>
+        </div>
+        <span v-else class="caption">核对当前解析与目标连通性</span>
+        <RouterLink
+          class="btn"
+          :to="{ path: '/diagnostics', query: { experiment: r.id } }"
+          >网络故障分析</RouterLink
+        >
+      </div>
       <p v-if="r.domain" class="hint break">
         本次测量地址　{{ r.domain }} → {{ r.ip }}
       </p>
