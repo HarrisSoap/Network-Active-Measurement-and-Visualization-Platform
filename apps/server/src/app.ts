@@ -1,3 +1,4 @@
+import { Monitor } from './monitor.ts'
 import { diagnose, services } from './diagnostics.ts'
 import {
   diagnosticInput,
@@ -349,6 +350,7 @@ export function createApp(
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
   })
   const queue = new Queue(store, probe, traceProbe, iperfProbe)
+  const monitor = new Monitor(store, probe)
   const base = '/api/v1'
   const host = '127.0.0.1:' + port
   app.addHook('onRequest', async (req, res) => {
@@ -386,12 +388,29 @@ export function createApp(
     manualTargets: true,
     domainTargets: true,
     diagnostics: true,
+    monitor: true,
     platform: process.platform,
     available,
     traceAvailable: traceAvailable || !!traceProbe,
     iperfAvailable: iperfAvailable || !!iperfProbe,
     targets: store.targets(),
   }))
+  app.get(base + '/monitor', async () => monitor.snapshot())
+  app.post<{ Body: { enabled: boolean } }>(
+    base + '/monitor',
+    {
+      schema: {
+        body: Type.Object(
+          { enabled: Type.Boolean() },
+          { additionalProperties: false },
+        ),
+      },
+    },
+    async (req) => {
+      monitor.setEnabled(req.body.enabled)
+      return monitor.snapshot()
+    },
+  )
   let diagnosing = false
   app.post<{ Body: Options }>(
     base + '/diagnostics',
@@ -696,8 +715,8 @@ export function createApp(
     }
   }
   app.addHook('onClose', async () => {
-    await queue.close()
+    await Promise.all([monitor.close(), queue.close()])
     store.db.close()
   })
-  return { app, queue }
+  return { app, queue, monitor }
 }

@@ -34,6 +34,7 @@ import {
 import TracePath from './TracePath.vue'
 import RttChart from './RttChart.vue'
 import RunTable from './RunTable.vue'
+import MonitorPanel from './MonitorPanel.vue'
 const router = useRouter(),
   metric = ref(0),
   hours = ref(24)
@@ -124,6 +125,7 @@ const series = computed(() => [
         ><Radio />{{ states[pending.status] }} · {{ pending.label }}</span
       ><span class="textbtn">查看进度 <ArrowRight /></span
     ></RouterLink>
+    <MonitorPanel />
     <div class="cards">
       <button
         v-for="(card, i) in cards"

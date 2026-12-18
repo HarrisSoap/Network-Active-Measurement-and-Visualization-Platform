@@ -26,11 +26,11 @@ async function checkExisting() {
     signal: AbortSignal.timeout(1500),
   })
     .then((r) => r.json())
-    .catch(() => null)) as { targets?: unknown; diagnostics?: boolean } | null
+    .catch(() => null)) as { targets?: unknown; monitor?: boolean } | null
   if (!Array.isArray(running?.targets)) return false
-  if (!running.diagnostics) {
+  if (!running.monitor) {
     console.error(
-      '旧版 NetScope 正在运行，尚不支持网络诊断。请等实验结束，在原启动窗口按 Ctrl+C，再重新启动新版。',
+      '旧版 NetScope 正在运行，尚不支持自动监测。请等实验结束，在原启动窗口按 Ctrl+C，再重新启动新版。',
     )
     process.exitCode = 1
   } else {
@@ -42,7 +42,7 @@ async function checkExisting() {
 async function start() {
   if (!checkOnly && (await checkExisting())) return
   const store = new Store(checkOnly ? ':memory:' : undefined)
-  const { app, queue } = createApp(store, port)
+  const { app, queue, monitor } = createApp(store, port)
   try {
     await app.listen({ port, host })
     queue.recover()
@@ -54,6 +54,7 @@ async function start() {
       console.log('NetScope OK · HTML + API + SQLite')
       await app.close()
     } else {
+      monitor.start()
       console.log('NetScope · ' + url + '  按 Ctrl+C 停止服务')
       open()
       for (const sig of ['SIGINT', 'SIGTERM'] as const)
