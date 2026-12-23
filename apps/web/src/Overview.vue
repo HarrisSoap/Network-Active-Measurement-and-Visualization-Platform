@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { stations, type Round } from '../../../packages/contracts/monitor'
+import { isPublic } from '../../../packages/contracts/diagnostics'
+import TargetDialog from './TargetDialog.vue'
 import { useRouter } from 'vue-router'
 import {
   Monitor,
@@ -51,16 +54,98 @@ const pending = computed(() => recent.value.find(active))
 const completed = computed(() =>
   tasks.value.filter((r) => r.status === 'succeeded' && r.tool === 'ping'),
 )
-const path = computed(() =>
-  tasks.value.find((r) => r.tool === 'traceroute' && r.status === 'succeeded'),
-)
 const throughput = computed(() =>
   tasks.value.find((r) => r.iperf?.summary && r.status === 'succeeded'),
 )
 const last = computed(() => completed.value[0])
-const summary = computed(() => stats(last.value?.samples || []))
+const stationIp = ref('')
+const routeDialog = ref<InstanceType<typeof TargetDialog>>()
+const station = computed(() => stations.find((s) => s.ip === stationIp.value))
+const traces = computed(() =>
+  recent.value
+    .flatMap((r) => r.tasks ?? [r])
+    .filter(
+      (t) =>
+        t.tool === 'traceroute' &&
+        t.status === 'succeeded' &&
+        t.hops.length &&
+        t.created > Date.now() - hours.value * 3600000,
+    ),
+)
+const path = computed(() => {
+  if (station.value) return traces.value.find((t) => t.ip === stationIp.value)
+  if (host.value?.ipv4.startsWith('127.')) {
+    const external = traces.value.find((t) => isPublic(t.ip))
+    if (external) return external
+  }
+  return traces.value.find(
+    (t) => t.targetId === selected.value && t.ip === host.value?.ipv4,
+  )
+})
+const routeIp = computed(
+  () =>
+    stationIp.value ||
+    path.value?.ip ||
+    (host.value?.ipv4.startsWith('127.') ? stations[0].ip : host.value?.ipv4),
+)
+const routeName = computed(
+  () =>
+    stations.find((s) => s.ip === routeIp.value)?.name ??
+    path.value?.targetName ??
+    host.value?.name,
+)
+const routeTarget = computed(() =>
+  targets.value.find((t) => t.ipv4 === routeIp.value),
+)
+function openTrace(id: string) {
+  const target = targets.value.find((t) => t.id === id && t.enabled)
+  if (target)
+    router.push({
+      path: '/new',
+      query: {
+        tool: 'traceroute',
+        target: id,
+        originalEndpoint: target.ipv4,
+      },
+    })
+}
+function traceRoute() {
+  if (routeTarget.value) openTrace(routeTarget.value.id)
+  else if (routeIp.value)
+    routeDialog.value?.open(undefined, {
+      ip: routeIp.value,
+      name: routeName.value ?? routeIp.value,
+    })
+}
+const latestRound = ref<Round>()
+watch([selected, hours], () => {
+  stationIp.value = ''
+})
+const reading = computed(() =>
+  latestRound.value?.results.find((r) => r.ip === stationIp.value),
+)
+const detail = computed(() => (stationIp.value ? undefined : last.value))
+const caption = computed(() => {
+  if (stationIp.value) {
+    const r = reading.value
+    const state = !r
+      ? '等待监测'
+      : r.error
+        ? '执行异常'
+        : !r.received
+          ? r.unreachable
+            ? '不可达'
+            : '无应答'
+          : stamp(latestRound.value!.time).slice(6)
+    return stationIp.value + ' · ' + state
+  }
+  const run = detail.value
+  return run ? '最近完成 · ' + stamp(run.finished ?? run.created) : '暂无测量'
+})
 const cards = computed(() => {
-  const s = summary.value
+  const s = stationIp.value
+    ? (reading.value ?? stats([]))
+    : stats(detail.value?.samples ?? [])
   return [
     { name: '平均时延 (RTT)', v: s.avg, icon: Activity, c: 'blue' },
     {
@@ -69,8 +154,8 @@ const cards = computed(() => {
       icon: PackageX,
       c: 'orange',
     },
-    { name: '最小时延', v: s.min, icon: ArrowDown, c: 'green' },
-    { name: '最大时延', v: s.max, icon: ArrowUp, c: 'violet' },
+    { name: '最小时延', v: s.min ?? '—', icon: ArrowDown, c: 'green' },
+    { name: '最大时延', v: s.max ?? '—', icon: ArrowUp, c: 'violet' },
   ]
 })
 const trend = computed(() =>
@@ -125,31 +210,28 @@ const series = computed(() => [
         ><Radio />{{ states[pending.status] }} · {{ pending.label }}</span
       ><span class="textbtn">查看进度 <ArrowRight /></span
     ></RouterLink>
-    <MonitorPanel />
-    <div class="cards">
-      <button
+    <MonitorPanel v-model="stationIp" @latest="latestRound = $event" />
+    <div class="cards" aria-live="polite">
+      <component
+        :is="stationIp ? 'div' : 'button'"
         v-for="(card, i) in cards"
         :key="i"
         class="panel stat"
         :style="{ '--c': 'var(--' + card.c + ')' }"
-        :disabled="!last"
-        @click="last && router.push('/detail/' + last.id + '?step=ping')"
+        :disabled="!stationIp && !detail"
+        @click="detail && router.push('/detail/' + detail.id + '?step=ping')"
       >
         <span class="row"
           ><span class="iconbox"><component :is="card.icon" /></span
           ><span class="soft">{{ card.name }}</span
-          ><ArrowUpRight v-if="last" class="push muted"
+          ><ArrowUpRight v-if="detail" class="push muted"
         /></span>
         <span class="number" :class="{ compact: card.v.length > 7 }"
           >{{ card.v
           }}<span class="unit">{{ i === 1 ? '%' : 'ms' }}</span></span
         >
-        <span class="caption">{{
-          last
-            ? '最近完成 · ' + stamp(last.finished ?? last.created)
-            : '暂无测量'
-        }}</span>
-      </button>
+        <span class="caption">{{ caption }}</span>
+      </component>
     </div>
     <div class="grid">
       <section class="panel graph">
@@ -182,9 +264,11 @@ const series = computed(() => [
           /></RouterLink>
         </div>
       </section>
-      <section class="panel graph">
+      <section class="panel graph" aria-label="路由路径">
         <div class="ph">
-          <h2>路由路径</h2>
+          <h2>
+            {{ routeIp && isPublic(routeIp) ? '公网路由路径' : '路由路径' }}
+          </h2>
           <RouterLink
             v-if="path"
             :to="'/detail/' + path.id + '?step=traceroute'"
@@ -195,6 +279,9 @@ const series = computed(() => [
             >六跳演示 <ArrowUpRight
           /></RouterLink>
         </div>
+        <div v-if="path" class="caption">
+          {{ routeName }} · {{ path.ip }} · {{ stamp(path.created) }}
+        </div>
         <template v-if="path"
           ><TracePath
             v-if="path.hops.length"
@@ -203,42 +290,49 @@ const series = computed(() => [
             :ip="path.ip"
             :hops="path.hops"
             :reached="path.traceEnd === 'reached'"
-            compact
-          />
+            compact />
           <div class="mapfooter spread actions">
             <span :class="path.traceEnd === 'reached' ? 'good' : 'warn'"
               >{{ traceNames[path.traceEnd ?? 'incomplete'] }} ·
               {{ path.hops.length }} 跳</span
-            ><span class="caption">{{ stamp(path.created) }}</span>
-          </div></template
-        >
+            ><button
+              v-if="routeTarget?.enabled"
+              class="textbtn"
+              @click="traceRoute"
+            >
+              重新追踪 <ArrowRight />
+            </button></div
+        ></template>
         <template v-else
           ><div class="endpoints">
             <div>
               <span class="machine"><Monitor /></span><b>本机节点</b
-              ><small>{{ last?.source || snapshot?.node }}</small>
+              ><small>{{ snapshot?.node }}</small>
             </div>
-            <div class="signal"><span>ICMP</span><i></i></div>
+            <div class="signal"><span>待追踪</span><i></i></div>
             <div>
               <span class="machine violet"><Server /></span
-              ><b>{{ host?.name }}</b
-              ><small>{{ host?.ipv4 }}</small>
+              ><b>{{ routeName }}</b
+              ><small>{{ routeIp }}</small>
             </div>
           </div>
           <div class="mapfooter row soft">
             <Network />{{
-              !host?.enabled
+              routeTarget && !routeTarget.enabled
                 ? '目标已停用'
-                : host?.ipv4.startsWith('127.')
-                  ? '回环地址仅验证本机网络栈'
-                  : '未追踪'
+                : '所选时段暂无追踪记录'
             }}
-            <RouterLink class="textbtn push" to="/new?tool=traceroute"
-              >追踪路径 <ArrowRight
-            /></RouterLink></div
+            <button
+              v-if="routeIp && (!routeTarget || routeTarget.enabled)"
+              class="textbtn push"
+              @click="traceRoute"
+            >
+              追踪路径 <ArrowRight />
+            </button></div
         ></template>
       </section>
     </div>
+    <TargetDialog ref="routeDialog" @added="openTrace" />
     <section class="panel padded spread actions recent">
       <h2 class="row">
         <span class="iconbox"><Gauge /></span>iPerf3 吞吐量

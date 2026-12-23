@@ -48,11 +48,11 @@ const invalid = computed(() => {
     return 'iPerf3 端口应为 1024–65535 的整数。'
   return ''
 })
-async function open(target?: Target) {
+async function open(target?: Target, preset?: { ip: string; name: string }) {
   visible.value = true
   original.value = target
-  ip.value = target?.ipv4 ?? ''
-  name.value = target?.name ?? ''
+  ip.value = target?.ipv4 ?? preset?.ip ?? ''
+  name.value = target?.name ?? preset?.name ?? ''
   port.value = String(target?.iperfPort ?? '')
   enabled.value = target?.enabled ?? true
   error.value = ''

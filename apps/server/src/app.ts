@@ -1,4 +1,5 @@
 import { Monitor } from './monitor.ts'
+import { routeLookup } from './routeLookup.ts'
 import { diagnose, services } from './diagnostics.ts'
 import {
   diagnosticInput,
@@ -561,6 +562,19 @@ export function createApp(
     return Number(s)
   }
 
+  const locate = routeLookup(store, io.ownership)
+  app.post<ById & { Body: { ip: string } }>(
+    base + '/experiments/:id/geo',
+    {
+      schema: {
+        body: Type.Object(
+          { ip: Type.String({ maxLength: 15 }) },
+          { additionalProperties: false },
+        ),
+      },
+    },
+    async (req) => locate(idOf(req.params.id), req.body.ip),
+  )
   const historyQuery = Type.Object(
     {
       target: Type.String({ pattern: '^[a-zA-Z0-9_-]{1,40}$' }),

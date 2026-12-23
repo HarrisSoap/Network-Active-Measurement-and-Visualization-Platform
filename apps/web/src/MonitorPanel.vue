@@ -5,13 +5,15 @@ import {
   stations,
   type MonitorSnapshot,
   type Reading,
+  type Round,
 } from '../../../packages/contracts/monitor'
 import { poll, request, stamp } from './model'
 import RttChart from './RttChart.vue'
+const expanded = defineModel<string>({ required: true })
+const emit = defineEmits<{ latest: [round: Round | undefined] }>()
 const data = ref<MonitorSnapshot>(),
   problem = ref(''),
   busy = ref(false),
-  expanded = ref(''),
   loss = ref(false)
 const latest = computed(() => data.value?.rounds.at(-1))
 const nodes = computed(() =>
@@ -64,6 +66,7 @@ async function sync(toggle = false) {
     )
     if (id === version) {
       data.value = result
+      emit('latest', latest.value)
       problem.value = ''
     }
   } catch (e) {
@@ -142,7 +145,11 @@ poll(
     <div class="spread caption">
       <span
         >{{ latest ? '最近一轮 ' + stamp(latest.time) : '尚无完整记录' }} ·
-        点击站点查看近 24 小时趋势</span
+        {{
+          expanded
+            ? '再次点击收起，恢复实验指标'
+            : '点击站点查看最新指标和近 24 小时趋势'
+        }}</span
       ><span>无应答也可能是 ICMP 受限。</span>
     </div>
     <div v-if="expanded" class="history">

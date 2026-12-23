@@ -1,9 +1,10 @@
 import { getServers } from 'node:dns'
 import { Resolver } from 'node:dns/promises'
 import { createConnection } from 'node:net'
-import { active, validTargetIp } from '../../../packages/contracts/index.ts'
+import { active } from '../../../packages/contracts/index.ts'
 import {
   pingEvidence,
+  isPublic,
   type Connection,
   type Diagnostic,
   type Options,
@@ -63,25 +64,6 @@ function connect(ip: string): Promise<Connection> {
     )
   })
 }
-function isPublic(ip: string) {
-  if (!validTargetIp(ip)) return false
-  const [a, b, c] = ip.split('.').map(Number)
-  return !(
-    a === 0 ||
-    a === 10 ||
-    a === 127 ||
-    a >= 224 ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 &&
-      (b === 168 ||
-        (b === 0 && (c === 0 || c === 2)) ||
-        (b === 88 && c === 99))) ||
-    (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
-    (a === 203 && b === 0 && c === 113)
-  )
-}
 async function ownership(ip: string): Promise<Ownership> {
   const res = await fetch('https://ipwho.is/' + ip, {
     signal: AbortSignal.timeout(3800),
@@ -94,11 +76,20 @@ async function ownership(ip: string): Promise<Ownership> {
     country?: string
     region?: string
     city?: string
+    longitude?: number
+    latitude?: number
     connection?: { isp?: string; org?: string; asn?: number }
   }
   if (!data.success || data.ip !== ip || !data.connection) throw Error()
   const { org, isp, asn } = data.connection
   return {
+    coords:
+      typeof data.longitude === 'number' &&
+      typeof data.latitude === 'number' &&
+      Math.abs(data.longitude) <= 180 &&
+      Math.abs(data.latitude) <= 90
+        ? [data.longitude, data.latitude]
+        : undefined,
     org: org || '未知',
     isp: isp || '未知',
     asn: asn ? 'AS' + asn : '未知',

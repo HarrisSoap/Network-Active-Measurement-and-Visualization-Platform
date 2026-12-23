@@ -10,6 +10,7 @@ import {
   type TraceProbe,
 } from '../apps/server/src/trace.ts'
 import { createApp } from '../apps/server/src/app.ts'
+import { services } from '../apps/server/src/diagnostics.ts'
 import { Store, root } from '../apps/server/src/store.ts'
 import { Queue } from '../apps/server/src/queue.ts'
 import { pathDiff, hopStats, type Input } from '../packages/contracts/index.ts'
@@ -28,6 +29,58 @@ const third = parseHop(
   'linux',
 )!
 const final = parseHop(' 4    4 ms  5 ms   6 ms   127.0.0.1', 'win32')!
+test('地理查询限制到本次已结束的追踪，失败可重试，成功复用缓存', async () => {
+  const s = new Store(':memory:', allow)
+  const id = s.add(input, 'geo')
+  let calls = 0
+  const { app } = createApp(
+    s,
+    3198,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    {
+      ...services,
+      ownership: async (ip: string) => {
+        calls++
+        assert.equal(ip, '8.8.8.8')
+        if (calls === 1) throw Error('offline')
+        return {
+          coords: [110, 30] as [number, number],
+          region: '模拟',
+          isp: '',
+          org: '',
+          asn: '',
+        }
+      },
+    },
+  )
+  const query = (ip: string) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/v1/experiments/' + id + '/geo',
+      headers: { host: '127.0.0.1:3198', 'x-netscope': '1' },
+      payload: { ip },
+    })
+  try {
+    s.appendHop(id, parseHop('1 10.0.0.1 1 ms 2 ms 3 ms', 'linux')!)
+    s.appendHop(id, parseHop('2 8.8.8.8 1 ms 2 ms 3 ms', 'linux')!)
+    assert.equal((await query('8.8.8.8')).statusCode, 409)
+    s.db
+      .prepare("UPDATE tasks SET status='succeeded' WHERE experimentId=?")
+      .run(id)
+    for (const ip of ['10.0.0.1', '1.1.1.1'])
+      assert.equal((await query(ip)).statusCode, 400)
+    assert.equal(calls, 0)
+    assert.equal((await query('8.8.8.8')).statusCode, 424)
+    for (let i = 0; i < 2; i++)
+      assert.deepEqual((await query('8.8.8.8')).json().coords, [110, 30])
+    assert.equal(calls, 2)
+  } finally {
+    await app.close()
+  }
+})
 test('逐跳解析保留三列、单行地址、星号、精度上界和多地址', () => {
   assert.equal(hopStats(first).avg, '[2, 2.5)')
   assert.equal(first.probes[0].address, null)

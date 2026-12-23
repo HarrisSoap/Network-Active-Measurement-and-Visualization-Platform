@@ -10,6 +10,9 @@ export type Reading = {
   sent: number
   received: number
   avg: string
+  // Older stored rounds only contain the average.
+  min?: string
+  max?: string
   upper: number | null
   limited: boolean
   loss: number | null

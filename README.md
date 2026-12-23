@@ -22,6 +22,12 @@
 
 运行 `npm run test:monitor` 使用模拟响应验证概览和暂停操作，`node tests/monitor-browser.mjs --live` 使用独立内存库进行真实 Ping 验收。
 
+## 路由地理地图
+
+在 Traceroute 结果或[六跳演示](http://127.0.0.1:3000/#/trace-demo)中打开「地理地图」。底图采用 [Natural Earth 1:50m 陆地轮廓](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/)，已转换为本地 SVG 路径，按需加载。中国区域为区域缩放视图，地图不绘制行政边界。
+
+演示位置为模拟数据。真实追踪结束后，手动点击「查询公网节点」才会向 ipwho.is 查询已响应的公网 IPv4。服务端按 IP 缓存成功结果 24 小时。地理位置仅供估计，虚线表示跳位缺失或多地址造成的路径不确定性。
+
 ## DNS 与网络故障诊断
 
 启动后打开[网络诊断](http://127.0.0.1:3000/#/diagnostics)，或在实验详情中点“网络故障分析”。支持系统解析计时、直接查询本机配置的前两台 DNS、可选公共 DNS 对比、IP 归属与 ASN、单次 TCP 443 握手和历史 Ping 联合分析。当前结果可导出 JSON。使用方法见[使用手册](09-NetScope系统功能与使用手册.md)。

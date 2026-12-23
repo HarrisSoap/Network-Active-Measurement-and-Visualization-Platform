@@ -117,12 +117,14 @@ export class Monitor {
         break
       }
     }
-    const { sent, received, avg, upper, limited, loss } = stats(samples)
+    const { sent, received, avg, min, max, upper, limited, loss } = stats(samples)
     return {
       ip,
       sent,
       received,
       avg,
+      min,
+      max,
       upper,
       limited,
       loss,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, defineAsyncComponent } from 'vue'
+const RouteMap = defineAsyncComponent(() => import('./RouteMap.vue'))
 import { hopStats, probeLabel, traceNames, type Experiment } from './model'
 import TracePath from './TracePath.vue'
 import RttChart from './RttChart.vue'
@@ -7,7 +8,7 @@ const props = defineProps<{
   run: Pick<
     Experiment,
     'ip' | 'source' | 'status' | 'hops' | 'traceEnd' | 'raw'
-  >
+  > & { id?: number }
 }>()
 const active = computed(() => ['running', 'queued'].includes(props.run.status))
 const tab = ref(0)
@@ -24,7 +25,13 @@ const missed = computed(
       <h2>路由追踪结果</h2>
       <div class="seg">
         <button
-          v-for="(name, i) in ['路径拓扑', '逐跳时延', '探测明细', '原始输出']"
+          v-for="(name, i) in [
+            '路径拓扑',
+            '逐跳时延',
+            '探测明细',
+            '原始输出',
+            '地理地图',
+          ]"
           :key="i"
           @click="tab = i"
           :class="{ active: tab === i }"
@@ -56,7 +63,15 @@ const missed = computed(
         }}</b>
       </div>
     </div>
-    <pre v-if="tab === 3">{{
+    <RouteMap
+      v-if="tab === 4"
+      :key="run.id ?? 'demo'"
+      :hops="run.hops"
+      :source="run.source"
+      :id="run.id"
+      :active="active"
+    />
+    <pre v-else-if="tab === 3">{{
       run.raw || (active ? '进程结束后显示完整输出' : '未取得工具输出')
     }}</pre>
     <div v-else-if="!rows.length" class="empty">
@@ -129,3 +144,8 @@ const missed = computed(
     >
   </section>
 </template>
+<style scoped>
+.seg {
+  flex-wrap: wrap;
+}
+</style>

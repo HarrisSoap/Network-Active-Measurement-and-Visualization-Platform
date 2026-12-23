@@ -4,6 +4,8 @@ import { readFileSync, mkdirSync, existsSync, mkdtempSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Store, root } from '../apps/server/src/store.ts'
 import { createApp } from '../apps/server/src/app.ts'
+import { parseHop } from '../apps/server/src/trace.ts'
+import { services } from '../apps/server/src/diagnostics.ts'
 const results = resolve(root, 'test-results')
 mkdirSync(results, { recursive: true })
 const file = resolve(mkdtempSync(resolve(results, 'trace-')), 'trace.sqlite')
@@ -11,7 +13,28 @@ const allow = [
   { id: 'loopback', name: '本机回环', ipv4: '127.0.0.1', enabled: true },
 ]
 const store = new Store(file, allow)
-const { app, queue } = createApp(store, 3178)
+const queries = []
+const { app, queue } = createApp(
+  store,
+  3178,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  {
+    ...services,
+    async ownership(ip) {
+      queries.push(ip)
+      return {
+        coords: [116, 40],
+        region: '模拟地区',
+        isp: '模拟运营商',
+        org: '',
+        asn: 'AS64512',
+      }
+    },
+  },
+)
 const url = await app.listen({ port: 3178, host: '127.0.0.1' })
 queue.recover()
 let browser, p
@@ -52,6 +75,22 @@ try {
   await snap('trace-demo')
   await p.locator('.node').nth(3).click()
   assert.match(await p.locator('.hopinfo').innerText(), /未收到响应/)
+  await click('地理地图')
+  const map = p.locator('.route-map')
+  await map.locator('.pin').first().waitFor()
+  assert.equal(await map.locator('.pin').count(), 6)
+  assert.equal(await map.locator('.list button').count(), 7)
+  await map.locator('.list button').nth(2).click()
+  assert.match(await map.locator('.detail').innerText(), /未响应/)
+  await click('世界')
+  await click('中国区域')
+  await click('适应路径')
+  await map.locator('.pin').first().click()
+  await click('适应路径')
+  await snap('route-map')
+  await p.setViewportSize({ width: 390, height: 860 })
+  assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
+  await p.setViewportSize({ width: 1410, height: 860 })
   await click('逐跳时延')
   await p.locator('canvas').waitFor()
   await click('探测明细')
@@ -83,6 +122,10 @@ try {
     await p.reload()
     await p.locator('.node').nth(1).waitFor()
     await snap('trace-live')
+    await click('地理地图')
+    await map.getByText(/没有可定位的公网地址/).waitFor()
+    assert.equal(await map.locator('.pin').count(), 0)
+    await click('路径拓扑')
     await click('原始输出')
     assert.match(await p.locator('pre').innerText(), /127\.0\.0\.1/)
     const download = p.waitForEvent('download')
@@ -104,6 +147,34 @@ try {
   await p.locator('canvas').waitFor()
   assert.ok((await p.locator('tbody').innerText()).includes('相同'))
   await snap('trace-compare')
+  const id = store.add(
+    {
+      targetId: 'loopback',
+      label: '地图接口联调',
+      tool: 'traceroute',
+      maxHops: 4,
+      timeoutMs: 1000,
+    },
+    'map-test',
+  )
+  store.appendHop(id, parseHop('1 10.0.0.1 1 ms 2 ms 3 ms', 'linux'))
+  store.appendHop(id, parseHop('2 8.8.8.8 30 ms 31 ms 32 ms', 'linux'))
+  store.db
+    .prepare("UPDATE tasks SET status='succeeded' WHERE experimentId=?")
+    .run(id)
+  await p.goto(url + '/#/detail/' + id)
+  await click('地理地图')
+  const query = map.getByText(/查询公网节点/)
+  await query.waitFor()
+  assert.deepEqual(queries, [])
+  await query.click()
+  await map.locator('.pin').click()
+  assert.match(await map.locator('.detail').innerText(), /模拟地区/)
+  assert.deepEqual(queries, ['8.8.8.8'])
+  const chart = map.locator('.mapbox > svg')
+  const view = await chart.getAttribute('viewBox')
+  await map.getByLabel('放大地图').click()
+  assert.notEqual(await chart.getAttribute('viewBox'), view)
   assert.deepEqual(errors, [])
 } catch (e) {
   if (p) {
