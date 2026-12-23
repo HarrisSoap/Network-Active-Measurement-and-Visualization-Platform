@@ -5,8 +5,6 @@ import {
   Monitor,
   Maximize,
   Minimize,
-  Wifi,
-  Cable,
   Activity,
   Gauge,
   Route,
@@ -37,10 +35,7 @@ import {
   type Tool,
 } from './model'
 import {
-  names,
-  units,
   accessNames,
-  byAccess,
   type HistoryPage,
   type Point,
   type Metric,
@@ -225,12 +220,6 @@ const stats = computed(() => {
     live: a.filter((x) => ['running', 'queued'].includes(x.status)).length,
   }
 })
-const comparisons = computed(() => {
-  const metrics: Metric[] = ['rtt', 'loss', 'speed']
-  if (udp.value) metrics.push('jitter', 'udpLoss')
-  return metrics.map((k) => ({ k, ...byAccess(chosen.value, k) }))
-})
-const networks = ['wired', 'wireless'] as const
 const events = computed(() =>
   points.value
     .slice()
@@ -412,111 +401,42 @@ const profileLeft = computed({
           @select="open"
         />
       </div>
-      <div class="twins">
-        <section class="panel">
-          <div class="ph">
-            <h2>有线与无线对比</h2>
-            <span class="caption">同参数均值 · 无线减有线</span>
-          </div>
-          <div class="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>指标</th>
-                  <th>
-                    <span class="row"
-                      ><Cable :size="16" class="accent" />有线</span
-                    >
-                  </th>
-                  <th>
-                    <span class="row"
-                      ><Wifi :size="16" class="good" />无线</span
-                    >
-                  </th>
-                  <th>差值</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="c in comparisons" :key="c.k">
-                  <td>
-                    {{ names[c.k] }} <small>({{ units[c.k] }})</small>
-                  </td>
-                  <td v-for="kind in networks" :key="kind">
-                    <div class="row">
-                      {{ fmt(c[kind].mean) }}
-                      <small v-if="c[kind].n">{{ c[kind].n }} 项</small>
-                    </div>
-                    <div class="meter" v-if="c[kind].n">
-                      <i
-                        :class="kind"
-                        :style="{
-                          width:
-                            (100 * (c[kind].mean ?? 0)) /
-                              Math.max(
-                                c.wired.mean ?? 0,
-                                c.wireless.mean ?? 0,
-                                0.001,
-                              ) +
-                            '%',
-                        }"
-                      ></i>
-                    </div>
-                  </td>
-                  <td>
-                    {{
-                      c.delta == null
-                        ? '—'
-                        : (+num(c.delta) > 0 ? '+' : '') +
-                          num(c.delta) +
-                          (['loss', 'udpLoss'].includes(c.k) ? ' 个百分点' : '')
-                    }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="caption expl">
-            按接口名称推断。仅统计所选参数的成功分项，不含回环、未知接口与 RTT
-            上界。缺少一侧时不计算差值。
-          </p>
-        </section>
-        <section class="panel">
-          <div class="ph">
-            <h2>
-              异常与提示 <small class="total">{{ events.length }}</small>
-            </h2>
-            <span class="caption">覆盖所选时段全部参数</span>
-          </div>
-          <div class="log" v-if="events.length">
-            <button
-              v-for="({ task, issue }, index) in events"
-              :key="index"
-              :disabled="demo"
-              @click="open(task)"
+      <section class="panel">
+        <div class="ph">
+          <h2>
+            异常与提示 <small class="total">{{ events.length }}</small>
+          </h2>
+          <span class="caption">覆盖所选时段全部参数</span>
+        </div>
+        <div class="log" v-if="events.length">
+          <button
+            v-for="({ task, issue }, index) in events"
+            :key="index"
+            :disabled="demo"
+            @click="open(task)"
+          >
+            <TriangleAlert
+              v-if="issue.kind !== 'info'"
+              class="warn"
+              :size="17"
+            /><SlidersHorizontal v-else :size="16" class="accent" />
+            <div class="fill">
+              <b>{{ toolNames[task.tool] }} · {{ issue.title }}</b>
+              <p class="soft">{{ issue.hint }}</p>
+            </div>
+            <small
+              >{{ stamp(task.time).slice(0, 11) }}<br />{{
+                demo ? accessNames[task.access] : '#' + task.id
+              }}</small
             >
-              <TriangleAlert
-                v-if="issue.kind !== 'info'"
-                class="warn"
-                :size="17"
-              /><SlidersHorizontal v-else :size="16" class="accent" />
-              <div class="fill">
-                <b>{{ toolNames[task.tool] }} · {{ issue.title }}</b>
-                <p class="soft">{{ issue.hint }}</p>
-              </div>
-              <small
-                >{{ stamp(task.time).slice(0, 11) }}<br />{{
-                  demo ? accessNames[task.access] : '#' + task.id
-                }}</small
-              >
-            </button>
-          </div>
-          <div v-else class="empty">
-            <CheckCircle2 class="good" />{{
-              stats.done ? '所选时段没有触发预设规则' : '暂无已完成的测量结果'
-            }}
-          </div>
-        </section>
-      </div>
+          </button>
+        </div>
+        <div v-else class="empty">
+          <CheckCircle2 class="good" />{{
+            stats.done ? '所选时段没有触发预设规则' : '暂无已完成的测量结果'
+          }}
+        </div>
+      </section>
       <details class="panel rules">
         <summary>统计口径与异常提示规则</summary>
         <p>
@@ -529,7 +449,7 @@ const profileLeft = computed({
           20 ms。阈值用于教学排查，无法单凭某条提示确认故障原因。
         </p>
         <p>
-          回环结果只反映本机。接入对比按每项等权平均，横条在同一行内按较大值归一化。主机重命名、虚拟接口与路由切换可能影响分类。
+          回环结果只反映本机。平台根据网卡名称判断接入方式，虚拟接口或网卡重命名可能影响识别。
         </p>
       </details>
     </template>
@@ -658,7 +578,6 @@ const profileLeft = computed({
   overflow-wrap: anywhere;
 }
 .metric small,
-td small,
 .log small,
 .ph small {
   color: var(--mute);
@@ -675,37 +594,6 @@ td small,
 }
 .metric:not(:disabled):hover {
   border-color: var(--tone);
-}
-.board td,
-.board th {
-  padding: 10px 16px;
-  font-size: 12px;
-}
-.board th {
-  background: var(--head);
-}
-.board td:nth-child(2),
-.board td:nth-child(3) {
-  width: 24%;
-}
-.meter {
-  background: var(--line);
-  height: 5px;
-  margin-top: 6px;
-  border-radius: 3px;
-  overflow: hidden;
-}
-.meter i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--blue);
-}
-.meter .wireless {
-  background: var(--green);
-}
-.expl {
-  padding: 13px 20px;
 }
 .log {
   max-height: 285px;
@@ -750,10 +638,6 @@ td small,
   margin-top: 7px;
 }
 @media (max-width: 1120px) {
-  .board td,
-  .board th {
-    padding-inline: 10px;
-  }
   .metric {
     padding: 15px;
   }
@@ -816,10 +700,6 @@ td small,
   .metric .caption {
     font-size: 11px;
   }
-  .board td,
-  .board th {
-    padding-inline: 8px;
-  }
   .blank {
     padding: 40px 15px;
   }
@@ -841,33 +721,6 @@ td small,
   vertical-align: 2px;
 }
 @media (max-width: 540px) {
-  .board table {
-    white-space: normal;
-    table-layout: fixed;
-  }
-  .board th,
-  .board td {
-    font-size: 11px;
-    padding: 8px 6px;
-    word-break: normal;
-    overflow-wrap: anywhere;
-  }
-  .board td small {
-    display: block;
-    font-size: 10px;
-  }
-  .board td .row {
-    display: block;
-  }
-  .board th .row {
-    gap: 3px;
-  }
-  .board th:first-child {
-    width: 29%;
-  }
-  .board td:last-child {
-    white-space: normal;
-  }
   .board .log small {
     min-width: 72px;
     font-size: 11px;
@@ -899,9 +752,6 @@ td small,
   }
   .full .log button {
     padding-block: 8px;
-  }
-  .full td {
-    padding-block: 7px;
   }
 }
 </style>

@@ -72,6 +72,13 @@ try {
   assert.equal(await p.locator('.metric').count(), 4)
   assert.equal(await p.locator('.export').count(), 0)
   await p.getByLabel('吞吐量与质量参数').selectOption({ index: 1 })
+  assert.equal(await p.getByText('有线与无线对比').count(), 0)
+  const alerts = p.locator('.board > section').filter({ hasText: '异常与提示' })
+  await alerts.waitFor()
+  assert.ok(
+    (await alerts.boundingBox()).width >=
+      (await p.locator('.twins').boundingBox()).width - 2,
+  )
   await snap('demo')
   await p.getByRole('button', { name: '全屏展示' }).click()
   await p.locator('.board.full').waitFor()
@@ -86,7 +93,7 @@ try {
   await snap('mobile')
   assert.ok(
     await p
-      .locator('.board .scroll')
+      .locator('.board .log')
       .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
   )
   assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
@@ -102,7 +109,7 @@ try {
     .getByText(/平均 RTT 达到/)
     .waitFor()
   await p.getByLabel('时延与路径参数').selectOption({ index: 1 })
-  assert.match(await p.locator('.board tbody').innerText(), /3 项/)
+  await p.getByText('最近 5 项', { exact: true }).waitFor()
   await p.locator('.log button').first().click()
   await p.waitForURL('**/detail/6?step=ping')
   const open = p.waitForEvent('popup')
