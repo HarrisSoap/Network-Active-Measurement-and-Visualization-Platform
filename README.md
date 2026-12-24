@@ -32,7 +32,7 @@
 
 启动后打开[网络诊断](http://127.0.0.1:3000/#/diagnostics)，或在实验详情中点“网络故障分析”。支持系统解析计时、直接查询本机配置的前两台 DNS、可选公共 DNS 对比、IP 归属与 ASN、单次 TCP 443 握手和历史 Ping 联合分析。当前结果可导出 JSON。使用方法见[使用手册](09-NetScope系统功能与使用手册.md)。
 
-`POST /api/v1/diagnostics` 使用与测量相同的本机访问限制。仅查系统 DNS 的示例请求体为 `{"domain":"www.example.com","compare":false,"owner":false,"tcp":false}`。`configured` 开启本机 DNS 直接查询，`compare` 开启两台公共 DNS 对比。`owner` 与 `tcp` 需要已启用的 `targetId`、相同的 `ip` 和已绑定的 `domain`（若有）。传 `experiment` 可引用目标匹配且已结束的实验。仅允许一个进行中的诊断，不修改目标与历史记录，不接受指定端口或任意解析服务器。
+`POST /api/v1/diagnostics` 使用与测量相同的本机访问限制。仅查系统 DNS 的示例请求体为 `{"domain":"www.example.com","compare":false,"owner":false,"tcp":false}`。`configured` 开启本机 DNS 直接查询，`compare` 开启两台公共 DNS 对比。`owner` 与 `tcp` 在手动输入域名时仅使用当次系统解析的公网 IPv4，多个地址时通过 `resolvedIp` 指定其中一个。使用已保存目标时需要已启用的 `targetId`、相同的 `ip` 和已绑定的 `domain`（若有）。传 `experiment` 可引用目标匹配且已结束的实验。仅允许一个进行中的诊断，不修改目标与历史记录，不接受指定端口或任意解析服务器。
 
 ## 性能大屏与自动化实验报告
 

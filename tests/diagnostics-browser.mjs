@@ -37,7 +37,7 @@ const { app } = createApp(
   undefined,
   undefined,
   undefined,
-  async () => [ip],
+  async (name) => (name === 'multi.example' ? [ip, '1.1.1.1'] : [ip]),
   {
     configured: () => ['192.168.1.1'],
     publicLookup: (server) => async () =>
@@ -102,11 +102,41 @@ try {
       'overflow ' + width,
     )
   }
-  await page.getByLabel('测量目标').selectOption('')
-  await page.getByPlaceholder('www.example.com').fill('sample.example')
+  await page.getByRole('link', { name: '改为手动输入域名' }).click()
+  const input = page.getByRole('textbox', { name: '测量目标（域名）' })
+  await input.waitFor()
+  assert.equal(await input.inputValue(), '')
+  assert.equal(await page.locator('form select').count(), 0)
+  assert.ok(await page.getByRole('button', { name: '开始诊断' }).isDisabled())
+  await input.fill(' ' + domain + ' ')
+  const submitted = page.waitForRequest(
+    (r) => r.method() === 'POST' && r.url().endsWith('/diagnostics'),
+  )
   await click('开始诊断')
+  assert.deepEqual((await submitted).postDataJSON(), {
+    domain,
+    configured: false,
+    compare: false,
+    owner: false,
+    tcp: false,
+  })
   await page.getByText('系统解析', { exact: true }).waitFor()
   assert.equal(await page.locator('.answer').count(), 1)
+  await input.fill('sample.example')
+  assert.equal(await page.locator('.answer').count(), 0)
+  await input.press('Enter')
+  await page.getByText('系统解析', { exact: true }).waitFor()
+  await page.getByLabel('查询 IP 归属').check()
+  await page.getByLabel('验证 TCP').check()
+  await click('开始诊断')
+  await page.getByText(/握手成功 · 14/).waitFor()
+  await page.getByText(/AS64496/).waitFor()
+  await input.fill('multi.example')
+  await click('开始诊断')
+  await page.getByRole('radio', { name: '1.1.1.1' }).check()
+  await click('继续检查')
+  await page.getByText('地址与连接 · 1.1.1.1').waitFor()
+  await page.getByText(/握手成功 · 14/).waitFor()
   assert.deepEqual(errors, [])
   console.log('诊断结果、历史应答、外部选项、移动布局和导出通过')
 } finally {

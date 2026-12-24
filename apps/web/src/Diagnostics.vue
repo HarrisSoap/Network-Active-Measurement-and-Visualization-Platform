@@ -4,13 +4,13 @@ import { useRoute } from 'vue-router'
 import { Stethoscope, Download, Globe, Activity, Network } from '@lucide/vue'
 import { getRun, targets, request, type Experiment } from './model'
 import {
+  isPublic,
   tcpNames,
   pingEvidence,
   type Diagnostic,
 } from '../../../packages/contracts/diagnostics'
 const id = Number(useRoute().query.experiment)
 const run = ref<Experiment>(),
-  choice = ref(''),
   name = ref(''),
   configured = ref(false),
   compare = ref(false),
@@ -20,54 +20,58 @@ const loading = ref(!!id),
   busy = ref(false),
   error = ref(''),
   report = ref<Diagnostic>()
-const enabled = computed(() => targets.value.filter((t) => t.enabled))
-const target = computed(() => enabled.value.find((t) => t.id === choice.value))
+const target = computed(() => {
+  const r = run.value
+  if (!r) return
+  return targets.value.find(
+    (t) =>
+      t.enabled &&
+      t.id === r.targetId &&
+      t.ipv4 === r.ip &&
+      t.domain === (r.domain ?? undefined),
+  )
+})
 const domain = computed(() =>
   target.value ? target.value.domain : name.value.trim(),
 )
-const linked = computed(() =>
-  run.value &&
-  target.value &&
-  run.value.targetId === target.value.id &&
-  run.value.ip === target.value.ipv4 &&
-  (run.value.domain ?? undefined) === target.value.domain
-    ? run.value
-    : undefined,
+const linked = computed(() => (target.value ? run.value : undefined))
+const resolvedIp = ref('')
+const candidates = computed(() =>
+  !target.value && (owner.value || tcp.value) && !report.value?.ip
+    ? (report.value?.answers[0]?.addresses.filter(isPublic) ?? [])
+    : [],
 )
 const ping = computed(() => linked.value && pingEvidence(linked.value))
 onMounted(async () => {
   if (!id) return
   try {
-    const r = (run.value = await getRun(id))
-    const t = enabled.value.find(
-      (t) =>
-        t.id === r.targetId &&
-        t.ipv4 === r.ip &&
-        t.domain === (r.domain ?? undefined),
-    )
-    if (t) choice.value = t.id
-    else name.value = r.domain ?? ''
+    run.value = await getRun(id)
+    name.value = run.value.domain ?? ''
   } catch (e) {
     error.value = (e as Error).message
   } finally {
     loading.value = false
   }
 })
-watch(choice, () => {
+watch(linked, () => {
   configured.value = compare.value = owner.value = tcp.value = false
 })
-watch([choice, name, configured, compare, owner, tcp], () => {
+watch([linked, name, configured, compare, owner, tcp], () => {
+  resolvedIp.value = ''
   report.value = undefined
   error.value = ''
 })
 async function start() {
-  if (busy.value) return
+  if (busy.value || (candidates.value.length && !resolvedIp.value)) return
+  const selected = resolvedIp.value
+  resolvedIp.value = ''
   const t = target.value
   busy.value = true
   report.value = undefined
   error.value = ''
   try {
     report.value = await request<Diagnostic>('/diagnostics', 'POST', {
+      resolvedIp: selected || undefined,
       targetId: t?.id,
       ip: t?.ipv4,
       domain: domain.value || undefined,
@@ -111,31 +115,29 @@ function download() {
     <form class="panel padded stack" @submit.prevent="start">
       <h2 class="row"><Stethoscope />诊断设置</h2>
       <fieldset class="stack" :disabled="busy || loading">
-        <label
-          >测量目标<select class="field" v-model="choice">
-            <option value="">直接输入域名</option>
-            <option v-for="t in enabled" :key="t.id" :value="t.id">
-              {{ t.name }} · {{ t.ipv4 }}
-            </option>
-          </select></label
-        >
         <label v-if="!target"
-          >域名<input
+          >测量目标（域名）<input
             class="field"
+            inputmode="url"
+            autocapitalize="none"
+            spellcheck="false"
             placeholder="www.example.com"
             required
             maxlength="254"
             v-model="name"
             autocomplete="off"
         /></label>
-        <div v-else class="hint break">
-          {{ target.domain || '固定 IPv4' }} · {{ target.ipv4 }}
-        </div>
         <div v-if="linked" class="caption prior">
+          <div class="break">
+            {{ linked.domain || '固定 IPv4' }} · {{ linked.ip }}
+          </div>
           关联实验 #{{ id }} · {{ new Date(linked.created).toLocaleString()
           }}<br /><b v-if="ping"
             >原 Ping 应答 {{ ping.received }} / {{ ping.sent }} · 超时
             {{ ping.timeout }} 次</b
+          >
+          <RouterLink class="row" to="/diagnostics"
+            >改为手动输入域名</RouterLink
           >
         </div>
         <div v-else-if="run" class="warn">
@@ -158,38 +160,54 @@ function download() {
             ></span
           ></label
         >
-        <template v-if="target">
-          <p class="hint" v-if="!domain && !ping?.sent && !ping?.errors">
-            此目标没有域名或可分析的 Ping 样本，请至少选择一项检查。
-          </p>
-          <label class="check"
-            ><input type="checkbox" v-model="owner" /><span
-              >查询 IP 归属与 ASN<small
-                >仅将选定的公网 IP 发送给 ipwho.is。</small
-              ></span
-            ></label
-          >
-          <label class="check"
-            ><input type="checkbox" v-model="tcp" /><span
-              >验证 TCP 443<small
-                >向上方已授权 IP 发起一次握手，不发送网页请求。即使 DNS
-                改变也只检查此 IP。</small
-              ></span
-            ></label
-          >
-        </template>
-        <div v-else class="caption">
-          如需查询归属或验证 TCP，请在上方选择已保存的目标。
+        <p
+          class="hint"
+          v-if="target && !domain && !ping?.sent && !ping?.errors"
+        >
+          此目标没有域名或可分析的 Ping 样本，请至少选择一项检查。
+        </p>
+        <label class="check"
+          ><input type="checkbox" v-model="owner" /><span
+            >查询 IP 归属与 ASN<small
+              >仅将选定的公网 IP 发送给 ipwho.is。</small
+            ></span
+          ></label
+        >
+        <label class="check"
+          ><input type="checkbox" v-model="tcp" /><span
+            >验证 TCP 443<small
+              >仅对获准测试的地址发起一次握手，不发送网页请求。</small
+            ></span
+          ></label
+        >
+        <div v-if="!target && (owner || tcp)" class="caption">
+          仅检查本次系统解析的公网 IPv4。若有多个地址，请在解析后选择一个。
         </div>
+        <fieldset v-if="candidates.length" class="stack">
+          <legend>选择要检查的公网 IPv4</legend>
+          <label class="check" v-for="address in candidates" :key="address">
+            <input
+              type="radio"
+              name="resolvedIp"
+              v-model="resolvedIp"
+              :value="address"
+              required
+            />
+            {{ address }}
+          </label>
+        </fieldset>
         <button
           class="btn primary"
           :disabled="
             busy ||
             loading ||
+            (candidates.length > 0 && !resolvedIp) ||
             (!domain && !ping?.sent && !ping?.errors && !owner && !tcp)
           "
         >
-          <Activity :size="17" />{{ busy ? '正在诊断…' : '开始诊断' }}
+          <Activity :size="17" />{{
+            busy ? '正在诊断…' : candidates.length ? '继续检查' : '开始诊断'
+          }}
         </button>
       </fieldset>
       <p v-if="error" class="warn" role="alert">{{ error }}</p>

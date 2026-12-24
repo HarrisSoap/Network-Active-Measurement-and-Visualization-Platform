@@ -57,7 +57,41 @@ test('DNS 按集合分析，部分失败不误判，区分内网和异常解析'
   assert.match(partial.notes.join(), /失败项/)
   assert.doesNotMatch(partial.notes.join(), /没有交集/)
 })
-test('诊断接口只接受启用且地址相符的目标，禁止传入端口和自定义解析器', async (t) => {
+test('手动域名检查只使用当次系统解析的公网地址，多地址需确认，失效时不切换', async (t) => {
+  const s = new Store(':memory:', [local])
+  t.after(() => s.db.close())
+  const calls: string[] = []
+  const check = (addresses: string[], resolvedIp?: string) =>
+    diagnose(
+      s,
+      { ...options, owner: true, tcp: true, resolvedIp },
+      async () => addresses,
+      {
+        ...io,
+        ownership: async (address) => {
+          calls.push(address)
+          return io.ownership()
+        },
+        connect: async (address) => {
+          calls.push(address)
+          return io.connect()
+        },
+      },
+    )
+  for (const result of [
+    await check([]),
+    await check([local.ipv4], local.ipv4),
+    await check([ip, '1.1.1.1']),
+    await check([ip], '1.1.1.1'),
+  ])
+    assert.equal(result.ip, undefined)
+  assert.deepEqual(calls, [])
+  assert.equal((await check([ip])).ip, ip)
+  assert.equal((await check([ip, '1.1.1.1'], '1.1.1.1')).ip, '1.1.1.1')
+  assert.deepEqual(calls, [ip, ip, '1.1.1.1', '1.1.1.1'])
+  assert.equal(s.targets().length, 1)
+})
+test('诊断接口校验已保存目标，禁止传入端口和自定义解析器', async (t) => {
   const s = new Store(':memory:', [local])
   let calls = 0
   const targetId = s.addTarget({ domain, ipv4: ip })

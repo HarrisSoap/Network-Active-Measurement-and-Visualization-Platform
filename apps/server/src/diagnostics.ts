@@ -190,7 +190,9 @@ export async function diagnose(
     (!target || target.ipv4 !== o.ip || target.domain !== o.domain)
   )
     return problem(409, '目标已变更或停用，请刷新后确认')
-  if (!target && (o.ip || o.experiment || o.tcp || o.owner || !o.domain))
+  if (o.resolvedIp && (target || !(o.tcp || o.owner)))
+    return problem(400, '仅手动域名检查可选解析地址')
+  if (!target && (o.ip || o.experiment || !o.domain))
     return problem(400, '请先选择已启用的目标')
   const domain = o.domain ? normalizeDomain(o.domain) : undefined
   if (
@@ -204,7 +206,7 @@ export async function diagnose(
     /(^|[.])(local|localhost|internal|home|lan|corp|arpa|onion)$/.test(domain)
   )
     return problem(400, '本地域名请关闭公共 DNS 对比')
-  const ip = target?.ipv4
+  let ip = target?.ipv4
   const d: Diagnostic = { time: Date.now(), ip, domain, answers: [], notes: [] }
   if (o.experiment) {
     const r = store.get(o.experiment, false)
@@ -220,6 +222,33 @@ export async function diagnose(
   }
   if (!domain && !o.tcp && !o.owner && !d.ping?.sent && !d.ping?.errors)
     return problem(400, '没有可分析的 Ping 样本，请选择检查项')
+  if (domain) {
+    const rows = [measure('系统解析', domain, lookup)]
+    if (o.configured) {
+      const servers = io.configured()
+      if (!servers.length) d.notes.push('未发现本机配置的 DNS 服务器。')
+      for (const server of servers)
+        rows.push(
+          measure('本机 DNS · ' + server, domain, io.publicLookup(server)),
+        )
+    }
+    if (o.compare)
+      for (const server of ['223.5.5.5', '119.29.29.29'])
+        rows.push(measure(server, domain, io.publicLookup(server)))
+    d.answers = await Promise.all(rows)
+  }
+  if (!target && (o.owner || o.tcp)) {
+    const candidates = d.answers[0].addresses.filter(isPublic)
+    if (o.resolvedIp && !candidates.includes(o.resolvedIp)) {
+      d.notes.push('所选地址已不在系统解析的公网 IPv4 中，请重新确认后再检查。')
+    } else if (!candidates.length) {
+      d.notes.push('系统未解析出公网 IPv4，已跳过所选 IP 检查。')
+    } else if (!o.resolvedIp && candidates.length > 1) {
+      d.notes.push('系统解析出多个公网 IPv4，请选择一个地址后继续检查。')
+    } else {
+      ip = d.ip = o.resolvedIp ?? candidates[0]
+    }
+  }
   const jobs: Promise<void>[] = []
   if (ip && o.owner) {
     if (!isPublic(ip)) d.ownerNote = '非公网地址，不发送归属查询。'
@@ -246,21 +275,6 @@ export async function diagnose(
           d.tcpNote = '无法建立本机套接字。'
         }),
     )
-  if (domain) {
-    const rows = [measure('系统解析', domain, lookup)]
-    if (o.configured) {
-      const servers = io.configured()
-      if (!servers.length) d.notes.push('未发现本机配置的 DNS 服务器。')
-      for (const server of servers)
-        rows.push(
-          measure('本机 DNS · ' + server, domain, io.publicLookup(server)),
-        )
-    }
-    if (o.compare)
-      for (const server of ['223.5.5.5', '119.29.29.29'])
-        rows.push(measure(server, domain, io.publicLookup(server)))
-    d.answers = await Promise.all(rows)
-  }
   await Promise.all(jobs)
   analyze(d)
   return d

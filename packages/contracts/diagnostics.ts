@@ -23,6 +23,7 @@ export function isPublic(ip: string) {
 export const diagnosticInput = Type.Object(
   {
     domain: Type.Optional(Type.String({ minLength: 1, maxLength: 254 })),
+    resolvedIp: Type.Optional(Type.String({ minLength: 7, maxLength: 15 })),
     targetId: Type.Optional(Type.String({ minLength: 1, maxLength: 40 })),
     ip: Type.Optional(Type.String({ minLength: 7, maxLength: 15 })),
     experiment: Type.Optional(
